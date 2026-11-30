@@ -3,10 +3,10 @@
 The working file. **One step at a time, rewritten as the work moves** — not appended to.
 `npm run guard` fails if this disagrees with the `[~]` step in the phase files.
 
-**Step:** 34.4 — CI's e2e against `next start` and the database service
+**Step:** 34.5 — choose how a green commit is released, and point hPanel at it
 **Since:** 2026-11-30
-**State:** not begun: playwright.config.ts's webServer on a production build in CI, a `mariadb:11.4` service, `E2E_NO_DATABASE` gone.
-**Blocked by:** —
+**State:** jobs 34.1–34.4 are on `release-gate`, not yet run on GitHub. Waiting on the owner's choice: a `production` branch CI fast-forwards, or a protected `main`.
+**Blocked by:** the owner's choice of release, and hPanel's deploy branch, which only the owner can change.
 
 ---
 

@@ -4,8 +4,7 @@
 // reach, so this one writes: throwaway rooms — through the app's own create handler, or straight
 // into the tables for one that has already ended — deleted afterwards with everyone who joined
 // them. Like the `*.db.test.ts` files, it skips without MYSQL_* (`.env.local`, loaded by the
-// config), and in CI, which has none (`E2E_NO_DATABASE`). The making, seating and deleting are
-// `rooms.ts`'s.
+// config); CI has a database of its own. The making, seating and deleting are `rooms.ts`'s.
 import { expect, test } from "./test";
 import {
   createRoom, DAY_MS, deleteRoom, joinRoom, newUser, ownAddress, roomId, rows, run, seatPlayer,
