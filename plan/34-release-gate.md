@@ -3,7 +3,7 @@
 **Goal:** Hostinger deploys only a commit that built, passed `verify`, the database tests and end
 to end in CI. Today every push to `main` deploys, whether it builds or not.
 **Depends on:** 33
-**Status:** not started
+**Status:** in progress
 
 ## Steps
 
@@ -13,8 +13,8 @@ to end in CI. Today every push to `main` deploys, whether it builds or not.
 thing, or `npm run guard` fails: `in progress` means exactly one `[~]`, and a `[~]` means
 `in progress` (`05 §2`).
 
-- [ ] 34.1 — pin Node to the version Hostinger runs: `engines` in `package.json`, an `.nvmrc`, and every CI job reading it (S)
-- [ ] 34.2 — a CI job that runs `npm run build`, so a page that only fails in a production build (no static shell, a webpack-only error) turns the push red (S)
+- [x] ~~34.1 — pin Node to the version Hostinger runs: `engines` in `package.json`, an `.nvmrc`, and every CI job reading it (S)~~
+- [~] 34.2 — a CI job that runs `npm run build`, so a page that only fails in a production build (no static shell, a webpack-only error) turns the push red (S)
 - [ ] 34.3 — a CI job that runs `npm run test:db` against a MariaDB or MySQL service at the version Hostinger's reports (`SELECT VERSION()` on the live database) (M)
 - [ ] 34.4 — CI's e2e against `next start` on that build and the same database service, so the room, admin and games specs run there instead of skipping; `E2E_NO_DATABASE` goes (M)
 - [ ] 34.5 — choose how a green commit is released, record it in `docs/DECISIONS.md`, and point hPanel's deploy at it (M)

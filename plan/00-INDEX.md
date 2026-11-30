@@ -39,7 +39,7 @@ The table of contents. **Status only — never content.** Every detail lives in 
 | 31  | The app's own session replaces Supabase Auth              | done        | [31-own-sessions.md](31-own-sessions.md)                   |
 | 32  | Live updates over server-sent events                      | done        | [32-live-over-sse.md](32-live-over-sse.md)                 |
 | 33  | Supabase is gone, Hostinger is the only host              | done        | [33-hostinger-only.md](33-hostinger-only.md)               |
-| 34  | Only a green commit reaches the live site                 | not started | [34-release-gate.md](34-release-gate.md)                   |
+| 34  | Only a green commit reaches the live site                 | in progress | [34-release-gate.md](34-release-gate.md)                   |
 | 35  | A visitor's data stays with that visitor                  | not started | [35-private-stays-private.md](35-private-stays-private.md) |
 | 36  | Know it is up, and which commit is live                   | not started | [36-health-and-uptime.md](36-health-and-uptime.md)         |
 | 37  | The data survives a bad day                               | not started | [37-backups-and-runbook.md](37-backups-and-runbook.md)     |
@@ -47,7 +47,7 @@ The table of contents. **Status only — never content.** Every detail lives in 
 | 39  | Real phones, WhatsApp's browser, and screen readers       | not started | [39-real-phones.md](39-real-phones.md)                     |
 | 40  | Guests know what is kept, and a host can delete the room  | not started | [40-privacy.md](40-privacy.md)                             |
 
-**Now:** — · **Next:** 34
+**Now:** 34 · **Next:** 35
 
 The step inside that phase, and how it is going, live in [`NOW.md`](NOW.md) — this line stays
 phase-level. `guard` fails if the two disagree.
