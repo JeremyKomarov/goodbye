@@ -1,6 +1,6 @@
 import "server-only";
 import { API_ERROR_CODES, ApiError } from "@/core/api/api-error";
-import { db, sql } from "./client";
+import { sql } from "./client";
 
 // Who is who: `users`, one row per browser that ever joined a room, and `sessions`, the browsers
 // signed in as each — only the SHA-256 of a session's cookie is kept (server/auth/session.ts).
@@ -43,15 +43,9 @@ export async function deleteUsers(userIds: string[]): Promise<void> {
   await (await sql()).run("DELETE FROM users WHERE id IN (?)", [userIds]).catch(failed);
 }
 
-/**
- * Puts an email and password login behind the user, so they can sign in as themselves elsewhere.
- * Setting the password signs out every session the user has. Supabase's, until 31.2.
- */
-export async function setLoginPassword(userId: string, email: string, password: string) {
-  const { error } = await db().auth.admin.updateUserById(userId, {
-    email,
-    password,
-    email_confirm: true,
-  });
-  if (error) throw new ApiError(API_ERROR_CODES.upstream_failed, 502);
+/** Ends every session of the user but `keepHash` — every other device they are signed in on. */
+export async function deleteOtherSessions(userId: string, keepHash: string): Promise<void> {
+  await (await sql())
+    .run("DELETE FROM sessions WHERE user_id = ? AND token_hash <> ?", [userId, keepHash])
+    .catch(failed);
 }

@@ -1,5 +1,5 @@
 import "server-only";
-import { API_ERROR_CODES, ApiError } from "@/core/api/api-error";
+import { API_ERROR_CODES, ApiError, type ApiErrorCode } from "@/core/api/api-error";
 import { hitRateLimit } from "@/server/db/rate-limits.repo";
 
 // The write routes' budgets are counted in MySQL (docs/DECISIONS.md #15): by the caller's
@@ -26,6 +26,10 @@ export const RATE_BUDGETS = {
   vote: { name: "vote", windowSeconds: MINUTE, max: 60 },
   score: { name: "score", windowSeconds: MINUTE, max: 20 },
   loginCode: { name: "login-code", windowSeconds: HOUR, max: 5 },
+  // Signing in with a code: by IP, and by the player signed in as, so a code can't be guessed
+  // from many addresses either. Refused as `too_many_attempts`, which the gate reads out.
+  signInByIp: { name: "sign-in-ip", windowSeconds: HOUR, max: 30 },
+  signInAsUser: { name: "sign-in-user", windowSeconds: 15 * MINUTE, max: 10 },
 } as const satisfies Record<string, RateBudget>;
 
 /** The caller's IP as the host's proxy saw it: the first entry of `x-forwarded-for`. */
@@ -34,8 +38,15 @@ export function callerIp(request: Request): string {
   return forwarded || request.headers.get("x-real-ip") || "unknown";
 }
 
-/** Takes one hit on `who` against `budget`. Throws `rate_limited` once the budget is spent. */
-export async function requireWithinLimit(budget: RateBudget, who: string): Promise<void> {
+/**
+ * Takes one hit on `who` against `budget`. Throws `refusal` — `rate_limited` unless the route
+ * reads another — once the budget is spent.
+ */
+export async function requireWithinLimit(
+  budget: RateBudget,
+  who: string,
+  refusal: ApiErrorCode = API_ERROR_CODES.rate_limited,
+): Promise<void> {
   const within = await hitRateLimit(`${budget.name}:${who}`, budget.windowSeconds, budget.max);
-  if (!within) throw new ApiError(API_ERROR_CODES.rate_limited, 429);
+  if (!within) throw new ApiError(refusal, 429);
 }

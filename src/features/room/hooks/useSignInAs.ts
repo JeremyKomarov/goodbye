@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { API_ERROR_CODES, ApiError } from "@/core/api/api-error";
 import { QUERY_KEYS } from "@/core/constants/query-keys.const";
-import { signInWithCode } from "@/core/supabase/session";
+import { signInWithCode } from "@/features/room/api/session.api";
 import type { Player } from "@/features/room/types/room.types";
 import { sameName } from "@/features/room/utils/names";
 

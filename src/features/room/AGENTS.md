@@ -59,14 +59,15 @@ the wall at `/r/[slug]/wall`, the games at `/r/[slug]/games` (`roomSectionPath`;
 | `hooks/useVote.ts` | `{ userId, slotMs }` (null takes it back), written into the snapshot before the request and rolled back on failure. Invalidates the room. |
 | `api/votes.dto.ts` | `CastVoteInputSchema`. |
 | `api/votes.api.ts` | `castVote`, `withdrawVote`. |
-| `hooks/useLoginCode.ts` | Fetches the code (`fresh` for a new one), keeps it on the device, then signs back in when it is new (`keepAndSignIn`, in that order, so a page closed in between can still sign in). |
-| `hooks/useEnsureLoginCode.ts` | Every player but the host gets a code as they come in, so the host can send it later; a player who has one is signed back in with it if a new code left this browser signed out (`restoreSession`). Returns `useLoginCode`'s mutation. |
+| `hooks/useLoginCode.ts` | Fetches the code (`fresh` for a new one, which ends the player's other sessions — this browser stays signed in) and keeps it on the device (`keepCode`). |
+| `hooks/useEnsureLoginCode.ts` | Every player but the host gets a code as they come in, so the host can send it later. Returns `useLoginCode`'s mutation for the sheet that shows it. |
 | `hooks/useSignInAs.ts` | Comes in as the player with a name, with their code (`not_found` for an unknown name). Invalidates the session user. |
 | `hooks/useSwitchUser.ts` | "Not you?": signs this browser out locally. Invalidates the session user. |
 | `hooks/useRename.ts` | `saveName` for a player already in. Invalidates the room. |
 | `api/login-code.dto.ts` | `LoginCodeInputSchema`, `LoginCodeDtoSchema`, `SignInAsInputSchema` (the gate's code field). |
 | `api/login-code.api.ts` | `fetchLoginCode`. |
-| `api/session.dto.ts` | `SessionDtoSchema` — `/api/me/session`'s `{ user_id }`, null for a browser with no session. |
+| `api/session.dto.ts` | `SessionDtoSchema` — `/api/me/session`'s and `/api/me/sign-in`'s `{ user_id }`, null for a browser with no session; `SignInWithCodeInputSchema` — `{ userId, code }`. |
+| `api/session.api.ts` | `signInWithCode(userId, code)` — `POST /api/me/sign-in`; the server sets the cookie. `wrong_login_code` / `too_many_attempts`. |
 | `hooks/useFinale.ts` | Whether the finale is showing: by itself once per exit on each browser, once the visitor is in (`utils/finaleSeen.ts`, in `STORAGE_KEYS.finaleSeen`); `replay`, `close`. |
 | `hooks/useHostExit.ts` | The host's "I left the group" from the room — for the browser holding the admin token once the hour is set; warns first if early. Null for anyone else. |
 | `hooks/useMarkExit.ts` | The exit action (`markExit`, the shared admin action with this browser's token). Invalidates the room. |

@@ -32,6 +32,8 @@ export const API_ENDPOINTS = {
   me: {
     // This browser's session: GET reads it, POST starts one, DELETE ends it here.
     session: "/api/me/session",
+    // Signs this browser in as a player, with their login code.
+    signIn: "/api/me/sign-in",
     loginCode: "/api/me/login-code",
   },
 } as const;
