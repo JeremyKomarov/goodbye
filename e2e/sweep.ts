@@ -6,12 +6,17 @@ import { closeDatabase, hasDatabase, rows, run } from "./database";
 
 const TEST_ROOM = "%— delete me";
 const HOUR_MS = 3_600_000;
-// A database the app has never queried has no tables yet: nothing to sweep.
-const NO_SUCH_TABLE = 1146;
 
 export default async function sweepTestRooms() {
   if (!hasDatabase()) return;
   try {
+    // A database the app has never queried (CI's, every run) has no tables yet: nothing to sweep.
+    // Asked, not caught: under Vitest's globalSetup, the "no such table" error's stack trace
+    // crashes Vite's source-map lookup ("code.charCodeAt is not a function") and the whole run.
+    const [roomsTable] = await rows<{ found: number }>(
+      "SELECT COUNT(*) AS found FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'rooms'",
+    );
+    if (!roomsTable?.found) return;
     const rooms = await rows<{ id: string }>(
       "SELECT id FROM rooms WHERE group_name LIKE ? AND created_at < ?",
       [TEST_ROOM, new Date(Date.now() - HOUR_MS)],
@@ -30,8 +35,6 @@ export default async function sweepTestRooms() {
         [userIds],
       );
     console.log(`sweep: ${ids.length} leftover test room(s) deleted`);
-  } catch (error) {
-    if ((error as { errno?: number }).errno !== NO_SUCH_TABLE) throw error;
   } finally {
     await closeDatabase();
   }

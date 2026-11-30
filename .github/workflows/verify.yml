@@ -47,6 +47,46 @@ jobs:
       - run: npm ci
       - run: npm run build
 
+  # The `*.db.test.ts` files, against a fresh MariaDB at the major Hostinger runs (11.x; 11.4 is
+  # compose.yaml's too). The app makes its own tables on its first query. Every one of those files
+  # skips without MYSQL_HOST, so the last step fails the job unless each test ran.
+  test-db:
+    runs-on: ubuntu-latest
+    services:
+      db:
+        image: mariadb:11.4
+        env:
+          MARIADB_ROOT_PASSWORD: goodbye-root
+          MARIADB_DATABASE: goodbye
+          MARIADB_USER: goodbye
+          MARIADB_PASSWORD: goodbye
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd "healthcheck.sh --connect --innodb_initialized"
+          --health-interval 2s --health-timeout 5s --health-retries 30
+    env:
+      NEXT_PUBLIC_SITE_URL: http://localhost:3000
+      MYSQL_HOST: 127.0.0.1
+      MYSQL_PORT: "3306"
+      MYSQL_DATABASE: goodbye
+      MYSQL_USER: goodbye
+      MYSQL_PASSWORD: goodbye
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run test:db -- --reporter=default --reporter=json --outputFile.json=db-results.json
+      - name: every database test ran
+        run: >-
+          node -e "const r = require('./db-results.json');
+          const skipped = r.numPendingTests + r.numTodoTests;
+          console.log(r.numPassedTests + ' passed, ' + skipped + ' skipped');
+          if (!r.numTotalTests || skipped) process.exit(1);"
+
   # The end-to-end run (playwright.config.ts), against the dev server. CI has no database, so
   # nothing is written: the room's run and the database read skip (`E2E_NO_DATABASE`), and the
   # MYSQL_* values are placeholders only so the server boots.

@@ -3,9 +3,9 @@
 The working file. **One step at a time, rewritten as the work moves** — not appended to.
 `npm run guard` fails if this disagrees with the `[~]` step in the phase files.
 
-**Step:** 34.3 — a CI job that runs `npm run test:db` against MariaDB 11
+**Step:** 34.4 — CI's e2e against `next start` and the database service
 **Since:** 2026-11-30
-**State:** not begun: a `mariadb:11.4` service in CI, the `MYSQL_*` values pointed at it, and `test:db` reading them without `.env.local`.
+**State:** not begun: playwright.config.ts's webServer on a production build in CI, a `mariadb:11.4` service, `E2E_NO_DATABASE` gone.
 **Blocked by:** —
 
 ---
