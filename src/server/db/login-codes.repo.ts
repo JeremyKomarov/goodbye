@@ -1,37 +1,41 @@
 import "server-only";
 import { API_ERROR_CODES, ApiError } from "@/core/api/api-error";
-import { db } from "./client";
+import { sql } from "./client";
 
-// Each player's login code, kept so the host can send it to a player who lost it:
-// `public.login_codes`, which no client role can read (supabase/migrations/…_login_codes.sql).
+// Each player's login code, kept so the host can send it to a player who lost it: `login_codes`,
+// read and written by the server alone.
 
-const failed = () => new ApiError(API_ERROR_CODES.upstream_failed, 502);
+const failed = (error: unknown): never => {
+  console.error("login-codes.repo:", error);
+  throw new ApiError(API_ERROR_CODES.upstream_failed, 502);
+};
 
 export async function findLoginCode(userId: string): Promise<string | null> {
-  const { data, error } = await db()
-    .from("login_codes")
-    .select("code")
-    .eq("user_id", userId)
-    .maybeSingle<{ code: string }>();
-  if (error) throw failed();
-  return data?.code ?? null;
+  const [row] = await (await sql())
+    .rows<{ code: string }>("SELECT code FROM login_codes WHERE user_id = ?", [userId])
+    .catch(failed);
+  return row?.code ?? null;
 }
 
 export async function saveLoginCode(userId: string, code: string): Promise<void> {
-  const { error } = await db()
-    .from("login_codes")
-    .upsert({ user_id: userId, code, updated_at: new Date().toISOString() });
-  if (error) throw failed();
+  const now = new Date();
+  await (await sql())
+    .run(
+      `INSERT INTO login_codes (user_id, code, updated_at) VALUES (?, ?, ?)
+       ON DUPLICATE KEY UPDATE code = ?, updated_at = ?`,
+      [userId, code, now, code, now],
+    )
+    .catch(failed);
 }
 
 /** The codes of these users, by user id; a user who has none is left out. */
 export async function findLoginCodes(userIds: string[]): Promise<Map<string, string>> {
   if (userIds.length === 0) return new Map();
-  const { data, error } = await db()
-    .from("login_codes")
-    .select("user_id, code")
-    .in("user_id", userIds)
-    .overrideTypes<{ user_id: string; code: string }[], { merge: false }>();
-  if (error) throw failed();
-  return new Map(data.map((row) => [row.user_id, row.code]));
+  const rows = await (await sql())
+    .rows<{ user_id: string; code: string }>(
+      "SELECT user_id, code FROM login_codes WHERE user_id IN (?)",
+      [userIds],
+    )
+    .catch(failed);
+  return new Map(rows.map((row) => [row.user_id, row.code]));
 }

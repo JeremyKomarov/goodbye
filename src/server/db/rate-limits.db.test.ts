@@ -1,15 +1,15 @@
 import { afterAll, describe, expect, it, vi } from "vitest";
 
-// Against the real project (`npm run test:db`): `hit_rate_limit()` counts a key within its window
-// and refuses the hit past `max`. The test's key is deleted afterwards.
+// Against MYSQL_* (`npm run test:db`): a key is counted within its window and refused past `max`,
+// also when the hits arrive at once. The test's keys are deleted afterwards.
 vi.mock("server-only", () => ({}));
-const enabled = Boolean(process.env.SUPABASE_SECRET_KEY);
 const key = `test:${crypto.randomUUID()}`;
 
-describe.skipIf(!enabled)("hit_rate_limit against Supabase", () => {
+describe.skipIf(!process.env.MYSQL_HOST)("hitRateLimit against MySQL", () => {
   afterAll(async () => {
-    const { db } = await import("./client");
-    await db().from("rate_limits").delete().eq("key", key);
+    const { closeDatabase, sql } = await import("./client");
+    await (await sql()).run("DELETE FROM rate_limits WHERE rate_key LIKE ?", [`${key}%`]);
+    await closeDatabase();
   });
 
   it("passes the first max hits and refuses the next", async () => {
@@ -19,15 +19,11 @@ describe.skipIf(!enabled)("hit_rate_limit against Supabase", () => {
     expect(answers).toEqual([true, true, false]);
   });
 
-  it("can't be called by a client role", async () => {
-    const { createClient } = await import("@supabase/supabase-js");
-    const { env } = await import("@/core/config/env");
-    const anon = createClient(env.supabaseUrl, env.supabasePublishableKey, {
-      auth: { persistSession: false },
-    });
-    const { error } = await anon.rpc("hit_rate_limit", {
-      p_key: key, p_window_seconds: 3600, p_max: 100,
-    });
-    expect(error).not.toBeNull();
+  it("lets exactly max through when the hits arrive together", async () => {
+    const { hitRateLimit } = await import("./rate-limits.repo");
+    const answers = await Promise.all(
+      Array.from({ length: 12 }, () => hitRateLimit(`${key}:burst`, 3600, 5)),
+    );
+    expect(answers.filter(Boolean)).toHaveLength(5);
   });
 });

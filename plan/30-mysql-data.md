@@ -14,8 +14,8 @@ thing, or `npm run guard` fails: `in progress` means exactly one `[~]`, and a `[
 `in progress` (`05 §2`).
 
 - [x] ~~30.1 — write the MySQL schema as one migration (users and sessions included), a runner that applies pending migrations on the first query, and a local MariaDB in Docker for `test:db` (M)~~
-- [~] 30.2 — port rooms, hosts, rate limits and login codes; `finalize_room` and `admin_lock_room` become a transaction, the winner draw TypeScript over `allSlots` (L)
-- [ ] 30.3 — port players, votes, scores and the wall, each old policy or trigger a condition in its statement or a check before it (L)
+- [x] ~~30.2 — port rooms, hosts, rate limits and login codes; `finalize_room` and `admin_lock_room` become a transaction, the winner draw TypeScript over `allSlots` (L)~~
+- [~] 30.3 — port players, votes, scores and the wall, each old policy or trigger a condition in its statement or a check before it (L)
 - [ ] 30.4 — make test users and sessions in MySQL, and pass every `*.db.test.ts` on MariaDB 11 and MySQL 8 (M)
 
 ## Done when
