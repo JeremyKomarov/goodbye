@@ -51,3 +51,8 @@ still on the commit before it.
   than skip. `/dev/error` is a 404 on a build, so `error.spec.ts` skips there and runs once more on
   the dev server. Rehearsed locally on a fresh `mariadb:11.4` with `CI=1`: 40 passed on the build
   (the 4 skipped are `error.spec.ts`), then 4 passed on the dev server; no test room left.
+- 34.5: the owner chose the `production` branch (docs/DECISIONS.md #23). The `release` job only
+  fast-forwards; rehearsed in a scratch repository: it makes `production` when there is none,
+  moves it forward, leaves it alone when an older run ends late, and fails when `production` has
+  left `main`'s line. Left for the owner once this merges and the first `release` run makes the
+  branch: hPanel's deploy branch set to `production`, then a red push to `main` seen not to deploy.
