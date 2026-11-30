@@ -3,7 +3,7 @@
 **Goal:** the room's changes, presence, typing and emoji rain reach every open screen through an
 event stream the app serves itself, instead of Supabase Realtime.
 **Depends on:** 31
-**Status:** not started
+**Status:** in progress
 
 ## Steps
 `[ ]` not started · `[~]` in flight now (one, and `plan/NOW.md` names it) · `[x]` done, struck through.
@@ -12,7 +12,7 @@ event stream the app serves itself, instead of Supabase Realtime.
 thing, or `npm run guard` fails: `in progress` means exactly one `[~]`, and a `[~]` means
 `in progress` (`05 §2`).
 
-- [ ] 32.1 — an in-process room bus; `GET /api/rooms/[slug]/live` streams it with a heartbeat, `POST` carries presence, typing and emoji (M)
+- [~] 32.1 — an in-process room bus; `GET /api/rooms/[slug]/live` streams it with a heartbeat, `POST` carries presence, typing and emoji (M)
 - [ ] 32.2 — every write, deletes included, announces its table on the room's bus (M)
 - [ ] 32.3 — `joinRoomChannel` over `EventSource` with the same handlers; a reconnect re-reads everything (M)
 

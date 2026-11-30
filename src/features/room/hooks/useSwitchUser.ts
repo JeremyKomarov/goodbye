@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { QUERY_KEYS } from "@/core/constants/query-keys.const";
-import { signOutHere } from "@/core/supabase/session";
+import { endSession } from "@/features/room/api/session.api";
 
 /**
  * "Not you?": forgets who this browser is — in every room, since the session is the browser's —
@@ -9,7 +9,7 @@ import { signOutHere } from "@/core/supabase/session";
 export function useSwitchUser() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: signOutHere,
+    mutationFn: endSession,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: QUERY_KEYS.session.user }),
   });
 }

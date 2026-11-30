@@ -3,9 +3,9 @@
 The working file. **One step at a time, rewritten as the work moves** — not appended to.
 `npm run guard` fails if this disagrees with the `[~]` step in the phase files.
 
-**Step:** 31.3 — fetchers stop sending a bearer token; `useSessionUser` reads `GET /api/session`; "not you?" ends this browser's session
+**Step:** 32.1 — an in-process room bus; `GET /api/rooms/[slug]/live` streams it with a heartbeat, `POST` carries presence, typing and emoji
 **Since:** 2026-11-30
-**State:** fetchers still send a Supabase bearer; useSessionUser, useJoinRoom and useSwitchUser still use core/supabase/session.ts.
+**State:** not started; live updates still go through Supabase Realtime.
 **Blocked by:** —
 
 ---

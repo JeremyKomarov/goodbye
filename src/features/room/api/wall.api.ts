@@ -1,6 +1,5 @@
 import { API_ENDPOINTS } from "@/core/constants/api-endpoints.const";
 import { toApiError } from "@/core/api/api-error";
-import { sessionHeaders } from "@/core/supabase/session";
 import {
   PostMessageInputSchema, ReactInputSchema, WallDtoSchema, WallMessageDtoSchema,
   type PostMessageInput, type ReactInput,
@@ -16,7 +15,7 @@ export async function fetchWall(slug: string) {
 export async function postMessage(slug: string, input: PostMessageInput) {
   const response = await fetch(API_ENDPOINTS.rooms.wall(slug), {
     method: "POST",
-    headers: { "content-type": "application/json", ...(await sessionHeaders()) },
+    headers: { "content-type": "application/json" },
     body: JSON.stringify(PostMessageInputSchema.parse(input)),
   });
   if (!response.ok) throw await toApiError(response);
@@ -27,7 +26,7 @@ export async function postMessage(slug: string, input: PostMessageInput) {
 export async function react(slug: string, messageId: number, input: ReactInput) {
   const response = await fetch(API_ENDPOINTS.rooms.reaction(slug, messageId), {
     method: "PUT",
-    headers: { "content-type": "application/json", ...(await sessionHeaders()) },
+    headers: { "content-type": "application/json" },
     body: JSON.stringify(ReactInputSchema.parse(input)),
   });
   if (!response.ok) throw await toApiError(response);
@@ -36,7 +35,6 @@ export async function react(slug: string, messageId: number, input: ReactInput) 
 export async function unreact(slug: string, messageId: number) {
   const response = await fetch(API_ENDPOINTS.rooms.reaction(slug, messageId), {
     method: "DELETE",
-    headers: await sessionHeaders(),
   });
   if (!response.ok) throw await toApiError(response);
 }

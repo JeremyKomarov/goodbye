@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { QUERY_KEYS } from "@/core/constants/query-keys.const";
-import { ensureSession } from "@/core/supabase/session";
+import { startSession } from "@/features/room/api/session.api";
 import { claimHost, saveName } from "@/features/room/api/players.api";
 import type { SaveNameInput } from "@/features/room/api/players.dto";
 import { loadAdminToken } from "@/shared/utils/adminTokens";
@@ -15,7 +15,7 @@ export function useJoinRoom(slug: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (input: SaveNameInput) => {
-      await ensureSession();
+      await startSession();
       const adminToken = loadAdminToken(slug);
       if (adminToken) await claimHost(slug, { adminToken }).catch(() => undefined);
       await saveName(slug, input);
