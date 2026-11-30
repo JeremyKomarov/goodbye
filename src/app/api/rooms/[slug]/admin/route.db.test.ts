@@ -11,7 +11,6 @@ describe.skipIf(!enabled)("the host's page against Supabase", { timeout: 20_000 
   let slug = "";
   let roomId = "";
   let userId = "";
-  let accessToken = "";
   let firstSlot = "";
 
   beforeAll(async () => {
@@ -39,10 +38,10 @@ describe.skipIf(!enabled)("the host's page against Supabase", { timeout: 20_000 
     const { allSlots } = await import("@/shared/utils/slots");
     firstSlot = new Date(allSlots(room)[0].ms).toISOString();
     const { testSession } = await import("@/server/db/test-sessions");
-    ({ userId, token: accessToken } = await testSession());
+    ({ userId } = await testSession());
     const { savePlayerName } = await import("@/server/db/players.repo");
     const { saveLoginCode } = await import("@/server/db/login-codes.repo");
-    await savePlayerName(accessToken, roomId, userId, "Player");
+    await savePlayerName(roomId, userId, "Player");
     await saveLoginCode(userId, "ABC234");
   });
 
@@ -71,7 +70,7 @@ describe.skipIf(!enabled)("the host's page against Supabase", { timeout: 20_000 
 
   it("says who has voted", async () => {
     const { saveVote } = await import("@/server/db/votes.repo");
-    await saveVote(accessToken, roomId, userId, firstSlot);
+    await saveVote(roomId, userId, firstSlot);
     const body = await (await get(TOKEN)).json();
     expect(body.players).toEqual([expect.objectContaining({ user_id: userId, has_voted: true })]);
   });

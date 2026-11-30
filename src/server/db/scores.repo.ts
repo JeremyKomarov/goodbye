@@ -1,10 +1,11 @@
 import "server-only";
 import { API_ERROR_CODES, ApiError } from "@/core/api/api-error";
 import type { GameId } from "@/core/constants/games.const";
-import { asUser, db } from "./client";
+import { ROOM_STATUSES } from "@/core/constants/room.const";
+import { sql } from "./client";
 
-// The games' scores: `public.scores`, one row per finished game, and the `public.leaderboard`
-// view over it — each player's best per game, under their player name.
+// The games' scores: `scores`, one row per finished game. A player's best per game is read here,
+// under their player name.
 
 export interface BestScoreRecord {
   game: GameId;
@@ -13,24 +14,41 @@ export interface BestScoreRecord {
   score: number;
 }
 
-interface LeaderboardRow {
+interface BestScoreRow {
   game: GameId;
   user_id: string;
   display_name: string;
   score: number;
 }
 
-const failed = () => new ApiError(API_ERROR_CODES.upstream_failed, 502);
+const failed = (error: unknown): never => {
+  if (error instanceof ApiError) throw error;
+  console.error("scores.repo:", error);
+  throw new ApiError(API_ERROR_CODES.upstream_failed, 502);
+};
 
-/** Every player's best score in every game of the room, unordered — the caller ranks them. */
+/**
+ * Every player's best score in every game of the room, unordered — the caller ranks them. Runaway
+ * is a time, so its best is the lowest; a tie goes to the earlier score.
+ */
 export async function listBestScores(roomId: string): Promise<BestScoreRecord[]> {
-  const { data, error } = await db()
-    .from("leaderboard")
-    .select("game, user_id, display_name, score")
-    .eq("room_id", roomId)
-    .overrideTypes<LeaderboardRow[], { merge: false }>();
-  if (error) throw failed();
-  return data.map((row) => ({
+  const rows = await (await sql())
+    .rows<BestScoreRow>(
+      `SELECT game, user_id, display_name, score FROM (
+         SELECT s.game, s.user_id, p.display_name, s.score,
+           ROW_NUMBER() OVER (
+             PARTITION BY s.game, s.user_id
+             ORDER BY CASE WHEN s.game = 'runaway' THEN s.score ELSE -s.score END, s.created_at, s.id
+           ) AS place
+         FROM scores s
+         JOIN players p ON p.room_id = s.room_id AND p.user_id = s.user_id
+         WHERE s.room_id = ?
+       ) ranked
+       WHERE place = 1`,
+      [roomId],
+    )
+    .catch(failed);
+  return rows.map((row) => ({
     game: row.game,
     userId: row.user_id,
     displayName: row.display_name,
@@ -38,20 +56,19 @@ export async function listBestScores(roomId: string): Promise<BestScoreRecord[]>
   }));
 }
 
-// Row-level security said no: callers are checked to be players first, so the room has closed
-// its games — the host has left.
-const POLICY_VIOLATION = "42501";
-
-/** Keeps a finished game's score, as the caller. */
+/** Keeps a finished game's score — `games_closed` once the host has left. */
 export async function insertScore(
-  accessToken: string,
   roomId: string,
+  userId: string,
   game: GameId,
   score: number,
 ): Promise<void> {
-  const { error } = await asUser(accessToken)
-    .from("scores")
-    .insert({ room_id: roomId, game, score });
-  if (error?.code === POLICY_VIOLATION) throw new ApiError(API_ERROR_CODES.games_closed, 409);
-  if (error) throw failed();
+  const { affectedRows } = await (await sql())
+    .run(
+      `INSERT INTO scores (room_id, user_id, game, score)
+       SELECT r.id, ?, ?, ? FROM rooms r WHERE r.id = ? AND r.status <> ?`,
+      [userId, game, score, roomId, ROOM_STATUSES.exited],
+    )
+    .catch(failed);
+  if (affectedRows === 0) throw new ApiError(API_ERROR_CODES.games_closed, 409);
 }

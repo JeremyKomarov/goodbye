@@ -38,7 +38,7 @@ export const PUT = handlingApiErrors(ROUTE, async (request: Request, { params }:
   if (slotMs < closesAt || !allSlots(room).some((slot) => slot.ms === slotMs))
     return apiError(API_ERROR_CODES.invalid_input, { route: ROUTE, field: "slotStart" });
 
-  await saveVote(caller.accessToken, room.id, caller.userId, new Date(slotMs).toISOString());
+  await saveVote(room.id, caller.userId, new Date(slotMs).toISOString());
   return new NextResponse(null, { status: 204 });
 });
 
@@ -47,6 +47,6 @@ export const DELETE = handlingApiErrors(ROUTE, async (request: Request, { params
   const caller = await requireCaller(request);
   await requireWithinLimit(RATE_BUDGETS.vote, caller.userId);
   const room = await openRoom((await params).slug);
-  await withdrawVote(caller.accessToken, room.id, caller.userId);
+  await withdrawVote(room.id, caller.userId);
   return new NextResponse(null, { status: 204 });
 });

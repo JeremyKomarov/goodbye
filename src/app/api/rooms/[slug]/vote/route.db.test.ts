@@ -58,9 +58,9 @@ describe.skipIf(!enabled)("voting against Supabase", { timeout: 20_000 }, () => 
 
     const { savePlayerName } = await import("@/server/db/players.repo");
     const { addHost } = await import("@/server/db/hosts.repo");
-    await savePlayerName(users[0].token, room.id, users[0].userId, "Voter");
+    await savePlayerName(room.id, users[0].userId, "Voter");
     await addHost(room.id, users[1].userId);
-    await savePlayerName(users[1].token, room.id, users[1].userId, "Host Vote");
+    await savePlayerName(room.id, users[1].userId, "Host Vote");
   });
 
   afterAll(async () => {

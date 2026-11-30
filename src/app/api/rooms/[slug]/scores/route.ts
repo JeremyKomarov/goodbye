@@ -43,6 +43,6 @@ export const POST = handlingApiErrors(ROUTE, async (request: Request, { params }
   if (!(await isPlayer(room.id, caller.userId)))
     return apiError(API_ERROR_CODES.forbidden, { route: ROUTE });
 
-  await insertScore(caller.accessToken, room.id, parsed.data.game, parsed.data.score);
+  await insertScore(room.id, caller.userId, parsed.data.game, parsed.data.score);
   return new NextResponse(null, { status: 204 });
 });

@@ -39,7 +39,7 @@ describe.skipIf(!enabled)("scores against Supabase", { timeout: 20_000 }, () => 
     roomId = room.id;
     users.push(await newPlayer(), await newPlayer());
     const { savePlayerName } = await import("@/server/db/players.repo");
-    await savePlayerName(users[0].token, roomId, users[0].userId, "Gamer");
+    await savePlayerName(roomId, users[0].userId, "Gamer");
   });
 
   afterAll(async () => {

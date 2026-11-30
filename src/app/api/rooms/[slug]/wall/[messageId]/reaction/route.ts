@@ -30,7 +30,7 @@ export const PUT = handlingApiErrors(ROUTE, async (request: Request, { params }:
     return apiError(API_ERROR_CODES.invalid_input, { route: ROUTE, field: "emoji" });
 
   const { roomId, messageId } = await target(params);
-  await saveReaction(caller.accessToken, {
+  await saveReaction({
     roomId,
     messageId,
     userId: caller.userId,
@@ -44,6 +44,6 @@ export const DELETE = handlingApiErrors(ROUTE, async (request: Request, { params
   const caller = await requireCaller(request);
   await requireWithinLimit(RATE_BUDGETS.reaction, caller.userId);
   const { messageId } = await target(params);
-  await removeReaction(caller.accessToken, messageId, caller.userId);
+  await removeReaction(messageId, caller.userId);
   return new NextResponse(null, { status: 204 });
 });

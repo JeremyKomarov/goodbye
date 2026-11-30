@@ -12,7 +12,7 @@ MySQL; Supabase Auth is no longer called.
 thing, or `npm run guard` fails: `in progress` means exactly one `[~]`, and a `[~]` means
 `in progress` (`05 §2`).
 
-- [ ] 31.1 — `POST /api/session` makes a user and sets the cookie; `requireCaller` reads the cookie and refuses a cross-site `Origin` (M)
+- [ ] 31.1 — `POST /api/session` makes a user and sets the cookie; `requireCaller` reads the cookie and refuses a cross-site `Origin`; the route `*.db.test.ts` sign in by cookie (M)
 - [ ] 31.2 — a login code signs in by cookie; a fresh code signs out the user's other sessions but not this one, so `holdingSession` and `restoreSession` go (M)
 - [ ] 31.3 — fetchers stop sending a bearer token; `useSessionUser` reads `GET /api/session`; "not you?" ends this browser's session (M)
 

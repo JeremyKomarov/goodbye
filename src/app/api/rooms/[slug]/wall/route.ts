@@ -57,6 +57,6 @@ export const POST = handlingApiErrors(ROUTE, async (request: Request, { params }
   if (!(await isPlayer(room.id, caller.userId)))
     return apiError(API_ERROR_CODES.forbidden, { route: ROUTE });
 
-  const message = await insertWallMessage(caller.accessToken, room.id, parsed.data.body);
+  const message = await insertWallMessage(room.id, caller.userId, parsed.data.body);
   return NextResponse.json(toMessageDto(message), { status: 201 });
 });

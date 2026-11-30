@@ -21,7 +21,7 @@ export const PUT = handlingApiErrors(
     const room = await findRoomBySlug((await params).slug);
     if (!room) return apiError(API_ERROR_CODES.not_found, { route: ROUTE });
 
-    await savePlayerName(caller.accessToken, room.id, caller.userId, parsed.data.name);
+    await savePlayerName(room.id, caller.userId, parsed.data.name);
     return new NextResponse(null, { status: 204 });
   },
 );

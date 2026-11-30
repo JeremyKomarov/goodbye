@@ -42,7 +42,7 @@ describe.skipIf(!enabled)("the exit summary against Supabase", { timeout: 30_000
     users.push(await newPlayer(), await newPlayer(), await newPlayer());
     const { savePlayerName } = await import("@/server/db/players.repo");
     await Promise.all(
-      users.map((u, i) => savePlayerName(u.token, roomId, u.userId, `Player ${i + 1}`)),
+      users.map((u, i) => savePlayerName(roomId, u.userId, `Player ${i + 1}`)),
     );
   });
 
@@ -59,8 +59,8 @@ describe.skipIf(!enabled)("the exit summary against Supabase", { timeout: 30_000
   };
   const vote = async (user: number, slot: number) => {
     const { saveVote } = await import("@/server/db/votes.repo");
-    const { token, userId } = users[user];
-    await saveVote(token, roomId, userId, new Date(slots[slot]).toISOString());
+    const { userId } = users[user];
+    await saveVote(roomId, userId, new Date(slots[slot]).toISOString());
   };
 
   it("is empty before anything happened", async () => {
@@ -89,7 +89,7 @@ describe.skipIf(!enabled)("the exit summary against Supabase", { timeout: 30_000
     const first = await insertWallMessage(users[0].token, roomId, "first");
     const second = await insertWallMessage(users[1].token, roomId, "second");
     const react = (user: number, messageId: number) =>
-      saveReaction(users[user].token, { ...users[user], roomId, messageId, emoji: "❤️" });
+      saveReaction({ ...users[user], roomId, messageId, emoji: "❤️" });
     await react(1, first.id);
     await react(0, second.id);
     await react(2, second.id);
@@ -102,7 +102,7 @@ describe.skipIf(!enabled)("the exit summary against Supabase", { timeout: 30_000
   it("says when the locked hour was drawn from a tie", async () => {
     const { withdrawVote } = await import("@/server/db/votes.repo");
     const { lockRoomNow } = await import("@/server/db/rooms.repo");
-    await withdrawVote(users[2].token, roomId, users[2].userId);
+    await withdrawVote(roomId, users[2].userId);
     await lockRoomNow(roomId);
     expect(await read()).toMatchObject({ voter_count: 2, drawn: true, leading_slot: null });
   });
