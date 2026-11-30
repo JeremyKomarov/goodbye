@@ -3,10 +3,10 @@
 The working file. **One step at a time, rewritten as the work moves** — not appended to.
 `npm run guard` fails if this disagrees with the `[~]` step in the phase files.
 
-**Step:** 35.5 — `/security-review` over `src/server` and `src/app/api`
+**Step:** 35.1 — every per-visitor API answer says `Cache-Control: private, no-store`
 **Since:** 2026-11-30
-**State:** not begun. 35.1–35.3 wait on a deploy for their live checks.
-**Blocked by:** —
+**State:** 35.1–35.5's code is on `private-stays-private`. Left: deploy, then 35.1–35.3 checked on the live site (the CDN's headers, HSTS, a WhatsApp card).
+**Blocked by:** the merge and deploy of `private-stays-private`.
 
 ---
 

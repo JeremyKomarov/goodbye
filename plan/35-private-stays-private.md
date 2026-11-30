@@ -14,11 +14,11 @@ by a check that fails without it.
 thing, or `npm run guard` fails: `in progress` means exactly one `[~]`, and a `[~]` means
 `in progress` (`05 §2`).
 
-- [ ] 35.1 — every API answer that reads a session or a room says `Cache-Control: private, no-store`, set in one place; checked through Hostinger's CDN with two browsers' cookies on `/api/rooms/<slug>/me` (M)
+- [~] 35.1 — every API answer that reads a session or a room says `Cache-Control: private, no-store`, set in one place; checked through Hostinger's CDN with two browsers' cookies on `/api/rooms/<slug>/me` (M)
 - [ ] 35.2 — `Strict-Transport-Security` in `next.config.ts`'s headers, unless `curl -I` on the live site shows the CDN already sends it (S)
 - [ ] 35.3 — every room page says `noindex`, as the admin page does, and `app/robots.ts` exists; a room link pasted into WhatsApp still shows its card (S)
 - [x] ~~35.4 — a test per write route under `/api/rooms/[slug]` with a session that plays in another room: refused, nothing written (M)~~
-- [~] 35.5 — run `/security-review` over `src/server` and `src/app/api`; each finding is fixed here or becomes a step of this phase (M)
+- [x] ~~35.5 — run `/security-review` over `src/server` and `src/app/api`; each finding is fixed here or becomes a step of this phase (M)~~
 
 ## Done when
 
@@ -60,3 +60,12 @@ red.
   (through B's link and A's), score, host claim, the host's actions and message delete, and "here"
   on the live stream: each refused or touching nothing of B's. All passed on the first run, so no
   hole was found. With `isPlayer` taken out of the scores route, "refuses a score in B" went red.
+- 35.5: the `/security-review` skill reads a branch's diff, so the server tree was read by hand:
+  sessions, the origin check, admin and session tokens (192 and 256 bits), sign-in budgets, every
+  SQL `${}` (constants only), input lengths, error detail, and 35.1/35.4. Three findings, all fixed:
+  an IPv6 caller's budgets were per address, so cycling through a /64 had no limit — now per /64
+  (docs/DECISIONS.md #24); a room path with broken %-escapes threw in the proxy, a stack trace
+  per request (Next still answers such a path 500 itself, API routes too, with nothing logged;
+  live, the CDN answers 400 before it reaches the app); and the `.ics` file let a lone CR through
+  a name. `npm run e2e` on the build: 42 passed.
+  Already planned elsewhere: the body size (38.5), stream caps (38.2), preview caching (38.4).

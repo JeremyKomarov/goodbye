@@ -49,7 +49,9 @@ function escapeText(value: string) {
     .replace(/\\/g, "\\\\")
     .replace(/;/g, "\\;")
     .replace(/,/g, "\\,")
-    .replace(/\r?\n/g, "\\n");
+    // Any line break, a lone CR too: some readers end a line on one, which would let a name start
+    // a property of its own (plan 35.5).
+    .replace(/\r\n|\r|\n/g, "\\n");
 }
 
 /** RFC 5545 lines are at most 75 octets; longer ones continue on a line starting with a space. */

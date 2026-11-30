@@ -22,15 +22,26 @@ async function roomLocale(slug: string): Promise<Locale | null> {
   return locale;
 }
 
+// A slug as it was meant, or null when its %-escapes are broken: no room has such a slug, and a
+// throw here would answer every request for it with a 500 (plan 35.5).
+function decodedSlug(raw: string): string | null {
+  try {
+    return decodeURIComponent(raw);
+  } catch {
+    return null;
+  }
+}
+
 // Rewrites every page request to its hidden [locale] segment (docs/DECISIONS.md #6). A room's
 // pages are in the room's language, the one its host created it in, for everyone
 // (docs/DECISIONS.md #13); every other page is in the visitor's, from the locale cookie alone —
 // never Accept-Language, so the default stays Hebrew (#3). Not a security boundary
 // (01-STRUCTURE.md §8).
 export default async function proxy(request: NextRequest) {
-  const slug = ROOM_PATH.exec(request.nextUrl.pathname)?.[1];
+  const raw = ROOM_PATH.exec(request.nextUrl.pathname)?.[1];
+  const slug = raw && decodedSlug(raw);
   const locale =
-    (slug && (await roomLocale(decodeURIComponent(slug)))) ||
+    (slug && (await roomLocale(slug))) ||
     resolveLocale(request.cookies.get(LOCALE_COOKIE)?.value);
   const url = request.nextUrl.clone();
   url.pathname = `/${locale}${url.pathname === "/" ? "" : url.pathname}`;
