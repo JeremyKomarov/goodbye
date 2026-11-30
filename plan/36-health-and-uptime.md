@@ -17,6 +17,7 @@ thing, or `npm run guard` fails: `in progress` means exactly one `[~]`, and a `[
 - [ ] 36.2 — `GET /api/health`: the database answers `SELECT 1` within 2s, every migration is applied, the bus's open rooms and streams, uptime, the SHA; 503 when the database doesn't answer; `no-store`; no host name, user or secret in it (M)
 - [ ] 36.3 — one log line for each 5xx and each answer slower than 2s, from `handlingApiErrors` (route, status, ms), and `unhandledRejection` and `uncaughtException` logged under the same prefix, so hPanel's log can be searched (S)
 - [ ] 36.4 — choose the uptime check, record it in `docs/DECISIONS.md`, and see it alert once by stopping the app in hPanel (S)
+- [ ] 36.5 — hPanel deploys `production` (docs/DECISIONS.md #23): the owner switches its branch, a push to `main` whose build fails is seen not to deploy with `/api/health` still naming the commit before it, and GitHub's homepage names the live URL, not Vercel's (S)
 
 ## Done when
 

@@ -6,7 +6,7 @@ rule 01 8`.
 
 | Path | What | Rule |
 |---|---|---|
-| `api/error-response.server.ts` | `apiError(code, { route })`, `handlingApiErrors(route, fn)`. | Every Route Handler is wrapped; a failure is a code from `core/api`. |
+| `api/error-response.server.ts` | `apiError(code, { route })`, `handlingApiErrors(route, fn)` — which also sets `PRIVATE_ANSWER` (`private, no-store`) on any answer whose handler set no `Cache-Control`. | Every Route Handler is wrapped; a failure is a code from `core/api`. An answer meant for a shared cache (a link preview) sets its own `Cache-Control`. |
 | `api/exit-summary.server.ts` | `exitSummary(room)` — the votes counted and tallied, every goodbye counted, the most reacted one (the earliest of a tie), as `ExitSummaryDto`. | The summary handler. |
 | `api/rate-limit.server.ts` | `RATE_BUDGETS` — each write route's budget, `session` (new users, by IP) among them; `requireWithinLimit(budget, who)` — one hit on a `RateBudget` (`name`, `windowSeconds`, `max`), `rate_limited` once it is spent; `callerIp(request)` — the address Hostinger's CDN saw: `x-real-ip`, else the last `x-forwarded-for` entry, never the first, which the client writes (docs/DECISIONS.md #22). | Every write route, after `requireCaller` (keyed by `userId`) or, with no session, by `callerIp` (docs/DECISIONS.md #21, #22). A failed count fails the write. |
 | `api/room-snapshot.server.ts` | `roomSnapshot(room)` — the room and its players, hosts and votes as `RoomSnapshotDto`; `toRoomDto`. | Every handler that answers with the room builds it here. |
