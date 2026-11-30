@@ -1,0 +1,30 @@
+# Dependency updates, as pull requests that run the same jobs as any other (.github/workflows/
+# verify.yml) and never reach the live site until merged and green (docs/DECISIONS.md #23).
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      # One pull request a week for everything that shouldn't break; a major arrives alone.
+      minor-and-patch:
+        update-types: [minor, patch]
+    ignore:
+      # The lint toolchain's majors break together, at config load (.agents/docs/05-WORKFLOW.md §3):
+      # move TypeScript and ESLint by hand, with eslint-config-next.
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
+      - dependency-name: eslint
+        update-types: ["version-update:semver-major"]
+      # The types follow the Node that Hostinger runs (.nvmrc), not the newest Node.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]

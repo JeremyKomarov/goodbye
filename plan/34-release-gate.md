@@ -18,7 +18,7 @@ thing, or `npm run guard` fails: `in progress` means exactly one `[~]`, and a `[
 - [x] ~~34.3 — a CI job that runs `npm run test:db` against a MariaDB or MySQL service at the version Hostinger's reports (`SELECT VERSION()` on the live database) (M)~~
 - [x] ~~34.4 — CI's e2e against `next start` on that build and the same database service, so the room, admin and games specs run there instead of skipping; `E2E_NO_DATABASE` goes (M)~~
 - [~] 34.5 — choose how a green commit is released, record it in `docs/DECISIONS.md`, and point hPanel's deploy at it (M)
-- [ ] 34.6 — `.github/dependabot.yml` for npm and Actions: weekly, minor and patch grouped, each held to the same jobs (S)
+- [x] ~~34.6 — `.github/dependabot.yml` for npm and Actions: weekly, minor and patch grouped, each held to the same jobs (S)~~
 
 ## Done when
 
@@ -56,3 +56,6 @@ still on the commit before it.
   moves it forward, leaves it alone when an older run ends late, and fails when `production` has
   left `main`'s line. Left for the owner once this merges and the first `release` run makes the
   branch: hPanel's deploy branch set to `production`, then a red push to `main` seen not to deploy.
+- 34.6: weekly, minor and patch in one grouped PR, a major alone. Majors of `typescript` and
+  `eslint` are ignored (they break together at config load, `05 §3`), and of `@types/node`, which
+  follows `.nvmrc`. A Dependabot PR runs the same four jobs, and the release job never runs on one.
