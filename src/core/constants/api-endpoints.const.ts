@@ -21,6 +21,8 @@ export const API_ENDPOINTS = {
     preview: (slug: string, locale: string) =>
       `/api/rooms/${encodeURIComponent(slug)}/og?locale=${locale}`,
     summary: (slug: string) => `/api/rooms/${encodeURIComponent(slug)}/summary`,
+    // The room's live stream (GET, server-sent events), and what a screen sends on it (POST).
+    live: (slug: string) => `/api/rooms/${encodeURIComponent(slug)}/live`,
     admin: (slug: string) => `/api/rooms/${encodeURIComponent(slug)}/admin`,
     adminMessage: (slug: string, messageId: number) =>
       `/api/rooms/${encodeURIComponent(slug)}/admin/messages/${messageId}`,

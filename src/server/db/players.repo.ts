@@ -46,6 +46,17 @@ export async function isPlayer(roomId: string, userId: string): Promise<boolean>
   return rows.length > 0;
 }
 
+/** The user's name in the room, or null if they have not joined it. */
+export async function findPlayerName(roomId: string, userId: string): Promise<string | null> {
+  const rows = await (await sql())
+    .rows<Pick<PlayerRow, "display_name">>(
+      "SELECT display_name FROM players WHERE room_id = ? AND user_id = ?",
+      [roomId, userId],
+    )
+    .catch(failed);
+  return rows[0]?.display_name ?? null;
+}
+
 /**
  * Joins the room under `name`, or renames the user if they already have. The name must be free —
  * no other player has it, and it is not the host's unless this user is one of the host's devices

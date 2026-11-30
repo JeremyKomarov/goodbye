@@ -302,3 +302,27 @@ the WASM compiler, which Turbopack can't.
 
 > Don't drop `--webpack` from `build` without building in a Linux container whose loopback TCP
 > connections are dropped (`iptables -A OUTPUT -o lo -p tcp --syn -j DROP`, with `NET_ADMIN`).
+
+## 19. Live updates are server-sent events from one process's memory
+
+**Locked 2026-11-30.** Supersedes how `#2` and `#8` reach the browser — Supabase Realtime —
+not what they say.
+
+The app moved to Hostinger's MySQL, which has no Realtime. Each screen open on a room now holds
+one stream, `GET /api/rooms/[slug]/live`, and the room's bus (`server/live/room-bus.ts`) sends
+down it that a table changed, who is here, who is typing, and the emoji rain. A screen sends its
+own presence, typing and emoji with `POST` to the same URL. The bus is a map in the Node process:
+every write and every stream of a room meet there because Hostinger runs the app as one process.
+
+Turned down: polling, which makes the typing line and the rain a second late and reads the room
+every few seconds per screen; WebSockets, which Next's route handlers don't serve without a custom
+server; a hosted pub/sub (Ably, Pusher), a second service and a second bill for one small app;
+MySQL as the bus, polled by every process, for scaling the app doesn't need.
+
+Presence is the streams' own: a screen is here from its `here` signal until its stream closes, so
+a closed tab leaves without a goodbye message. The name shown is the player's in the room, read on
+the server; the body never names anyone.
+
+> Don't run the app as more than one process — PM2 cluster mode, a second Hostinger instance —
+> without replacing the in-memory bus first: a write in one process would reach only the screens
+> streaming from it.
