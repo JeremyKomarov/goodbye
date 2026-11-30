@@ -394,3 +394,25 @@ every visitor shares one budget: read its client-address header there instead.
 > Key a budget by address through `callerIp` alone. Never read the first `x-forwarded-for` entry:
 > it is whatever the client wrote.
 
+
+## 23. Hostinger deploys the `production` branch, which only a green CI run moves
+
+**Locked 2026-11-30.**
+
+Until now hPanel deployed every push to `main`, and CI's result reached no one: a commit that
+failed `next build` went live as surely as one that passed. Now hPanel deploys `production`, and
+the `release` job in `.github/workflows/verify.yml` is the only thing that moves it — to a commit
+pushed to `main`, after `verify`, `build`, `test-db` and `e2e` have all passed on that commit. It
+only fast-forwards: a slower, older run never moves `production` back, and a `production` that has
+left `main`'s line fails the job rather than being overwritten.
+
+The owner still pushes straight to `main`. A rollback is `production` reset by hand to an older
+green commit (`git push --force origin <sha>:production`); the next green push to `main` moves it
+on again, so the fix goes to `main` as usual.
+
+Turned down: a protected `main` behind pull requests, which holds every one-line change to a PR
+for one person working alone; and deploying from CI over SSH or Hostinger's API, which would put a
+deploy key in GitHub's secrets for what hPanel's own branch setting already does.
+
+> Never point hPanel at `main` again, and never push to `production` except to roll back. A commit
+> reaches the live site by passing CI on `main`.

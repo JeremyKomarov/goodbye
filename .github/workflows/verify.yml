@@ -126,3 +126,29 @@ jobs:
         env:
           E2E_SERVER: start
       - run: npm run e2e -- e2e/error.spec.ts
+
+  # The release (docs/DECISIONS.md #23). hPanel deploys the `production` branch, and only this job
+  # moves it: to a commit pushed to main, once every job above has passed on that commit. It only
+  # ever fast-forwards, so a run that ends after a newer one leaves production where it is, and a
+  # production that has moved off main's line fails here, loudly. A rollback is `production` reset
+  # by hand to an older green commit; the next green push to main moves it on again.
+  release:
+    needs: [verify, build, test-db, e2e]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: release
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: fast-forward production to this commit
+        run: |
+          if git fetch origin production && git merge-base --is-ancestor HEAD FETCH_HEAD; then
+            echo "production is already at or past $GITHUB_SHA"
+          else
+            git push origin "HEAD:refs/heads/production"
+          fi
