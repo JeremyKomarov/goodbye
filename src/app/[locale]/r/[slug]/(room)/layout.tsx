@@ -18,6 +18,10 @@ type RoomLayoutProps = LayoutProps<"/[locale]/r/[slug]">;
 // Read once per request, for the metadata and the room alike.
 const loadRoom = cache(findRoomBySlug);
 
+// A room's pages carry its group's names and goodbyes: never in a search engine (plan 35.3).
+// next.config.ts sends the same as an `X-Robots-Tag` header.
+const NOT_INDEXED: Metadata["robots"] = { index: false, follow: false };
+
 // The tab's title and a shared link's text tell the story so far (features/room/utils/
 // roomPreview.ts); the preview image (`API_ENDPOINTS.rooms.preview`) draws the same words. Read on
 // every request — each page under this layout says so with `onEveryRequest` — so a lock or an exit
@@ -27,11 +31,12 @@ export async function generateMetadata({ params }: RoomLayoutProps): Promise<Met
   const record = await loadRoom(slug);
   const locale = resolveLocale(await rootLocale());
   const { title, description } = roomPreview(record && mapRoomDto(toRoomDto(record)), locale);
-  if (!description) return { title };
+  if (!description) return { title, robots: NOT_INDEXED };
   const images = [{ url: API_ENDPOINTS.rooms.preview(slug, locale), ...PREVIEW_SIZE }];
   return {
     title,
     description,
+    robots: NOT_INDEXED,
     openGraph: { title, description, images },
     twitter: { card: "summary_large_image", title, description, images },
   };

@@ -27,6 +27,8 @@ const csp = [
 // subdomains this app doesn't know about. Over http (`next dev`, e2e) a browser ignores it anyway.
 const hsts = { key: "Strict-Transport-Security", value: "max-age=63072000" };
 
+const notIndexed = { key: "X-Robots-Tag", value: "noindex, nofollow" };
+
 const securityHeaders = [
   { key: "Content-Security-Policy", value: csp },
   ...(isDev ? [] : [hsts]),
@@ -43,7 +45,13 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
+    return [
+      { source: "/:path*", headers: securityHeaders },
+      // A room's pages, and every API answer — a room's preview image among them — stay out of
+      // search engines; a link preview still fetches them (plan 35.3).
+      { source: "/r/:path*", headers: [notIndexed] },
+      { source: "/api/:path*", headers: [notIndexed] },
+    ];
   },
 };
 

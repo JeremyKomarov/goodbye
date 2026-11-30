@@ -16,8 +16,8 @@ thing, or `npm run guard` fails: `in progress` means exactly one `[~]`, and a `[
 
 - [ ] 35.1 — every API answer that reads a session or a room says `Cache-Control: private, no-store`, set in one place; checked through Hostinger's CDN with two browsers' cookies on `/api/rooms/<slug>/me` (M)
 - [ ] 35.2 — `Strict-Transport-Security` in `next.config.ts`'s headers, unless `curl -I` on the live site shows the CDN already sends it (S)
-- [~] 35.3 — every room page says `noindex`, as the admin page does, and `app/robots.ts` exists; a room link pasted into WhatsApp still shows its card (S)
-- [ ] 35.4 — a test per write route under `/api/rooms/[slug]` with a session that plays in another room: refused, nothing written (M)
+- [ ] 35.3 — every room page says `noindex`, as the admin page does, and `app/robots.ts` exists; a room link pasted into WhatsApp still shows its card (S)
+- [~] 35.4 — a test per write route under `/api/rooms/[slug]` with a session that plays in another room: refused, nothing written (M)
 - [ ] 35.5 — run `/security-review` over `src/server` and `src/app/api`; each finding is fixed here or becomes a step of this phase (M)
 
 ## Done when
@@ -50,3 +50,8 @@ red.
   to the owner's own domain, whose other subdomains it doesn't know. On `next start`, pages and API
   answers both carry it. Stays open for `curl -I` on the live site once deployed.
 - `production` was made by PR #2's `release` run at `d01007b`, and the owner switched hPanel to it.
+- 35.3: the room layout's metadata says `noindex, nofollow`, and next.config.ts sends the same
+  `X-Robots-Tag` on `/r/*` and `/api/*` (a room's preview image too); the landing has neither. An
+  e2e test checks both on a room's pages and the landing. On Hostinger's temporary domain the CDN
+  serves its own robots.txt (`Googlebot: Disallow: /`) in place of `app/robots.ts`, which takes over
+  on a domain of the owner's. Left for the deploy: a room link pasted into WhatsApp still shows its card.
