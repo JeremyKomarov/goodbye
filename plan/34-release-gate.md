@@ -14,8 +14,8 @@ thing, or `npm run guard` fails: `in progress` means exactly one `[~]`, and a `[
 `in progress` (`05 §2`).
 
 - [x] ~~34.1 — pin Node to the version Hostinger runs: `engines` in `package.json`, an `.nvmrc`, and every CI job reading it (S)~~
-- [~] 34.2 — a CI job that runs `npm run build`, so a page that only fails in a production build (no static shell, a webpack-only error) turns the push red (S)
-- [ ] 34.3 — a CI job that runs `npm run test:db` against a MariaDB or MySQL service at the version Hostinger's reports (`SELECT VERSION()` on the live database) (M)
+- [x] ~~34.2 — a CI job that runs `npm run build`, so a page that only fails in a production build (no static shell, a webpack-only error) turns the push red (S)~~
+- [~] 34.3 — a CI job that runs `npm run test:db` against a MariaDB or MySQL service at the version Hostinger's reports (`SELECT VERSION()` on the live database) (M)
 - [ ] 34.4 — CI's e2e against `next start` on that build and the same database service, so the room, admin and games specs run there instead of skipping; `E2E_NO_DATABASE` goes (M)
 - [ ] 34.5 — choose how a green commit is released, record it in `docs/DECISIONS.md`, and point hPanel's deploy at it (M)
 - [ ] 34.6 — `.github/dependabot.yml` for npm and Actions: weekly, minor and patch grouped, each held to the same jobs (S)
@@ -35,3 +35,8 @@ still on the commit before it.
   push never ships; a rollback is resetting `production` to an older green commit (phase 37's
   runbook). The other way, a protected `main` behind pull requests, adds a PR to every change.
 - GitHub's repository homepage still names the Vercel URL. Fix it with 34.5.
+- 34.2: a page reading `cookies()` outside `<Suspense>` passed `tsc` and `eslint` and failed
+  `next build` ("encountered uncached or runtime data during prerendering"), so the `build` job is
+  what catches it. The build needs the `MYSQL_*` values to parse but never connects.
+- The workflow runs on a push to `main` and on a pull request, not on a push to any other branch,
+  so this branch's jobs first run when it opens a PR. 34.5 adds the release branch's trigger.

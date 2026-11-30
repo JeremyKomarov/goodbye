@@ -27,6 +27,26 @@ jobs:
       - run: npm ci
       - run: npm run verify
 
+  # The production build, as Hostinger runs it (webpack, docs/DECISIONS.md #18). Typecheck and lint
+  # pass on a page that reads `cookies()` outside `<Suspense>`; only `next build` refuses it. Nothing
+  # in the build reaches the database: the MYSQL_* values are placeholders so `env.server.ts` parses.
+  build:
+    runs-on: ubuntu-latest
+    env:
+      NEXT_PUBLIC_SITE_URL: http://localhost:3000
+      MYSQL_HOST: ci-has-no-database
+      MYSQL_DATABASE: goodbye
+      MYSQL_USER: goodbye
+      MYSQL_PASSWORD: goodbye
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+
   # The end-to-end run (playwright.config.ts), against the dev server. CI has no database, so
   # nothing is written: the room's run and the database read skip (`E2E_NO_DATABASE`), and the
   # MYSQL_* values are placeholders only so the server boots.
