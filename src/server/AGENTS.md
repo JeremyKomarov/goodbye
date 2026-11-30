@@ -8,14 +8,15 @@ rule 01 8`.
 |---|---|---|
 | `api/error-response.server.ts` | `apiError(code, { route })`, `handlingApiErrors(route, fn)`. | Every Route Handler is wrapped; a failure is a code from `core/api`. |
 | `api/exit-summary.server.ts` | `exitSummary(room)` — the votes counted and tallied, every goodbye counted, the most reacted one (the earliest of a tie), as `ExitSummaryDto`. | The summary handler. |
-| `api/rate-limit.server.ts` | `RATE_BUDGETS` — each write route's budget; `requireWithinLimit(budget, who)` — one hit on a `RateBudget` (`name`, `windowSeconds`, `max`), `rate_limited` once it is spent; `callerIp(request)` — the first `x-forwarded-for` entry. | Every write route, after `requireCaller` (keyed by `userId`) or, with no session, by `callerIp` (docs/DECISIONS.md #15). A failed count fails the write. |
+| `api/rate-limit.server.ts` | `RATE_BUDGETS` — each write route's budget, `session` (new users, by IP) among them; `requireWithinLimit(budget, who)` — one hit on a `RateBudget` (`name`, `windowSeconds`, `max`), `rate_limited` once it is spent; `callerIp(request)` — the first `x-forwarded-for` entry. | Every write route, after `requireCaller` (keyed by `userId`) or, with no session, by `callerIp` (docs/DECISIONS.md #15). A failed count fails the write. |
 | `api/room-snapshot.server.ts` | `roomSnapshot(room)` — the room and its players, hosts and votes as `RoomSnapshotDto`; `toRoomDto`. | Every handler that answers with the room builds it here. |
 | `auth/admin-token.ts` | `newAdminToken`, `hashToken`, `tokenMatches` (constant-time). | Only the hash is stored; the token itself is shown once, to the host. |
 | `auth/admin.ts` | `requireAdmin(request, slug)` → the room, for a request with its admin token in `ADMIN_TOKEN_HEADER`; `forbidden` otherwise. | First line of every host-only handler. |
-| `auth/bearer.ts` | `requireCaller(request)` → `{ userId, accessToken }`, or `unauthorized`; `bearerToken`. | First line of every handler that acts as someone, before the body is read. Pass `accessToken` on to the repo, which writes through `asUser`. |
+| `auth/session.ts` | `requireCaller(request)` → `{ userId, sessionHash }` — `forbidden` for a write from another origin, `unauthorized` with no live session; `currentCaller` (null instead of throwing), `isSameOrigin`, `sessionToken`; `startSession(userId)` → the cookie's value; `withSessionCookie` / `withoutSessionCookie`; `SESSION_COOKIE`. | First line of every handler that acts as someone, before the body is read. The cookie is httpOnly and SameSite=Lax; only its SHA-256 is stored. Pass `userId` on to the repo — it is the only identity a repo trusts. |
+| `auth/test-sessions.ts` | `testSession()` → `{ userId, cookie }`, a user signed in the way `POST /api/me/session` does it, without its IP budget; `deleteTestUsers(ids)`. | The `*.db.test.ts` files alone. |
 | `auth/login-code.ts` | `newLoginCode()` — six characters from `LOGIN_CODE_ALPHABET`. | Made only by `POST /api/me/login-code`. |
 | `og/card.server.tsx` | `renderCard(locale, { pill, lines, badge })` — the 1200×630 link preview in Karantina, each line in visual order; the tokens' colours copied in, since there is no stylesheet. | The two preview handlers (docs/DECISIONS.md #11). |
-| `db/` | Supabase access: the client and one `*.repo.ts` per table group. | The only place `@supabase/supabase-js` is imported on the server. |
+| `db/` | The database: the client and one `*.repo.ts` per table group. | The only place `mysql2` (and, until 33.1, `@supabase/supabase-js`) is imported on the server. |
 
 
 ## Keep this file current

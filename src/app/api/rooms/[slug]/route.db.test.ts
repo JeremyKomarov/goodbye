@@ -2,7 +2,7 @@ import { afterAll, describe, expect, it, vi } from "vitest";
 
 // Against the real database (`npm run test:db`); skips without a secret key, like ../route.db.test.
 vi.mock("server-only", () => ({}));
-const enabled = Boolean(process.env.SUPABASE_SECRET_KEY);
+const enabled = Boolean(process.env.MYSQL_HOST);
 const DAY_MS = 86_400_000;
 
 const get = async (slug: string) => {
@@ -11,7 +11,7 @@ const get = async (slug: string) => {
   return GET(request, { params: Promise.resolve({ slug }) });
 };
 
-describe.skipIf(!enabled)("GET /api/rooms/[slug] against Supabase", () => {
+describe.skipIf(!enabled)("GET /api/rooms/[slug] against MySQL", () => {
   const created: string[] = [];
 
   afterAll(async () => {

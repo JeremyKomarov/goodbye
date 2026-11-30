@@ -4,17 +4,17 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 // name, a stranger and an impossible score refused, and the games closed once the host has left.
 // Cleaned up afterwards.
 vi.mock("server-only", () => ({}));
-const enabled = Boolean(process.env.SUPABASE_SECRET_KEY);
+const enabled = Boolean(process.env.MYSQL_HOST);
 const DAY_MS = 86_400_000;
 
 // A player's session, made with the secret key rather than spending an anonymous sign-in
 // (server/db/test-sessions.ts).
-const newPlayer = async () => (await import("@/server/db/test-sessions")).testSession();
+const newPlayer = async () => (await import("@/server/auth/test-sessions")).testSession();
 
-describe.skipIf(!enabled)("scores against Supabase", { timeout: 20_000 }, () => {
+describe.skipIf(!enabled)("scores against MySQL", { timeout: 20_000 }, () => {
   let slug = "";
   let roomId = "";
-  const users: { token: string; userId: string }[] = [];
+  const users: { cookie: string; userId: string }[] = [];
 
   beforeAll(async () => {
     const { insertRoom } = await import("@/server/db/rooms.repo");
@@ -44,16 +44,15 @@ describe.skipIf(!enabled)("scores against Supabase", { timeout: 20_000 }, () => 
 
   afterAll(async () => {
     const { deleteRoom } = await import("@/server/db/rooms.repo");
-    const { db } = await import("@/server/db/client");
     if (roomId) await deleteRoom(roomId);
-    await Promise.all(users.map((u) => db().auth.admin.deleteUser(u.userId)));
+    await (await import("@/server/auth/test-sessions")).deleteTestUsers(users.map((u) => u.userId));
   });
 
-  const submit = async (user: { token: string }, body: unknown) => {
+  const submit = async (user: { cookie: string }, body: unknown) => {
     const { POST } = await import("./route");
     const request = new Request(`http://test/api/rooms/${slug}/scores`, {
       method: "POST",
-      headers: { "content-type": "application/json", authorization: `Bearer ${user.token}` },
+      headers: { "content-type": "application/json", cookie: user.cookie },
       body: JSON.stringify(body),
     });
     return POST(request, { params: Promise.resolve({ slug }) });

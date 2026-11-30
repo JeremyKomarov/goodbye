@@ -66,6 +66,7 @@ the wall at `/r/[slug]/wall`, the games at `/r/[slug]/games` (`roomSectionPath`;
 | `hooks/useRename.ts` | `saveName` for a player already in. Invalidates the room. |
 | `api/login-code.dto.ts` | `LoginCodeInputSchema`, `LoginCodeDtoSchema`, `SignInAsInputSchema` (the gate's code field). |
 | `api/login-code.api.ts` | `fetchLoginCode`. |
+| `api/session.dto.ts` | `SessionDtoSchema` — `/api/me/session`'s `{ user_id }`, null for a browser with no session. |
 | `hooks/useFinale.ts` | Whether the finale is showing: by itself once per exit on each browser, once the visitor is in (`utils/finaleSeen.ts`, in `STORAGE_KEYS.finaleSeen`); `replay`, `close`. |
 | `hooks/useHostExit.ts` | The host's "I left the group" from the room — for the browser holding the admin token once the hour is set; warns first if early. Null for anyone else. |
 | `hooks/useMarkExit.ts` | The exit action (`markExit`, the shared admin action with this browser's token). Invalidates the room. |

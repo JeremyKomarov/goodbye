@@ -3,7 +3,7 @@ import { API_ERROR_CODES } from "@/core/api/api-error";
 import { ClaimHostInputSchema } from "@/features/room/api/players.dto";
 import { apiError, handlingApiErrors } from "@/server/api/error-response.server";
 import { tokenMatches } from "@/server/auth/admin-token";
-import { requireCaller } from "@/server/auth/bearer";
+import { requireCaller } from "@/server/auth/session";
 import { addHost } from "@/server/db/hosts.repo";
 import { findAdminTokenHash, findRoomBySlug } from "@/server/db/rooms.repo";
 import { deleteVoteOf } from "@/server/db/votes.repo";

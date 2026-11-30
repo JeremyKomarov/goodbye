@@ -3,25 +3,25 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 // Joining against the real project (`npm run test:db`): two players and a host, through
 // the handlers, with the database's own name rules. The room and the users are deleted afterwards.
 vi.mock("server-only", () => ({}));
-const enabled = Boolean(process.env.SUPABASE_SECRET_KEY);
+const enabled = Boolean(process.env.MYSQL_HOST);
 const DAY_MS = 86_400_000;
 
 // A player's session, made with the secret key rather than spending an anonymous sign-in
 // (server/db/test-sessions.ts).
-const newPlayer = async () => (await import("@/server/db/test-sessions")).testSession();
+const newPlayer = async () => (await import("@/server/auth/test-sessions")).testSession();
 
-const call = (url: string, method: string, token: string, body: unknown) =>
+const call = (url: string, method: string, cookie: string, body: unknown) =>
   new Request(url, {
     method,
-    headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
+    headers: { "content-type": "application/json", cookie },
     body: JSON.stringify(body),
   });
 
-describe.skipIf(!enabled)("joining a room against Supabase", { timeout: 20_000 }, () => {
+describe.skipIf(!enabled)("joining a room against MySQL", { timeout: 20_000 }, () => {
   let slug = "";
   let roomId = "";
   const adminToken = "admin-token-for-test-db";
-  const users: { token: string; userId: string }[] = [];
+  const users: { cookie: string; userId: string }[] = [];
 
   beforeAll(async () => {
     const { insertRoom } = await import("@/server/db/rooms.repo");
@@ -50,20 +50,19 @@ describe.skipIf(!enabled)("joining a room against Supabase", { timeout: 20_000 }
 
   afterAll(async () => {
     const { deleteRoom } = await import("@/server/db/rooms.repo");
-    const { db } = await import("@/server/db/client");
     if (roomId) await deleteRoom(roomId);
-    await Promise.all(users.map((u) => db().auth.admin.deleteUser(u.userId)));
+    await (await import("@/server/auth/test-sessions")).deleteTestUsers(users.map((u) => u.userId));
   });
 
-  const join = async (user: { token: string }, name: string) => {
+  const join = async (user: { cookie: string }, name: string) => {
     const { PUT } = await import("./route");
-    const request = call(`http://test/api/rooms/${slug}/me`, "PUT", user.token, { name });
+    const request = call(`http://test/api/rooms/${slug}/me`, "PUT", user.cookie, { name });
     return PUT(request, { params: Promise.resolve({ slug }) });
   };
 
-  const claim = async (user: { token: string }, token: string) => {
+  const claim = async (user: { cookie: string }, token: string) => {
     const { POST } = await import("../hosts/route");
-    const request = call(`http://test/api/rooms/${slug}/hosts`, "POST", user.token, {
+    const request = call(`http://test/api/rooms/${slug}/hosts`, "POST", user.cookie, {
       adminToken: token,
     });
     return POST(request, { params: Promise.resolve({ slug }) });

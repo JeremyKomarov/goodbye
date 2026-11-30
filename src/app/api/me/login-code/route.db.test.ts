@@ -33,11 +33,11 @@ describe.skipIf(!enabled)("POST /api/me/login-code against Supabase", { timeout:
 
   it("makes a code once, signs in with it elsewhere, and replaces it on request", async () => {
     const { loginEmail } = await import("@/core/constants/login.const");
-    const { testSession } = await import("@/server/db/test-sessions");
+    const { testSession } = await import("@/server/auth/test-sessions");
     const first = await testSession();
     userId = first.userId;
 
-    const made = await ask(first.token);
+    const made = await ask(first.cookie);
     expect(made).toMatchObject({ created: true });
     expect(made.code).toMatch(/^[2-9A-HJKMNP-Z]{6}$/);
 

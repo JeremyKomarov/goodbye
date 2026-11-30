@@ -3,23 +3,23 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 // Voting against the real project (`npm run test:db`): a player and the host, through the handlers,
 // with the window's rules here and can_vote()/is_voter() in the database. Cleaned up afterwards.
 vi.mock("server-only", () => ({}));
-const enabled = Boolean(process.env.SUPABASE_SECRET_KEY);
+const enabled = Boolean(process.env.MYSQL_HOST);
 const DAY_MS = 86_400_000;
 
 // A player's session, made with the secret key rather than spending an anonymous sign-in
 // (server/db/test-sessions.ts).
-const newPlayer = async () => (await import("@/server/db/test-sessions")).testSession();
+const newPlayer = async () => (await import("@/server/auth/test-sessions")).testSession();
 
-const request = (url: string, method: string, token: string, body?: unknown) =>
+const request = (url: string, method: string, cookie: string, body?: unknown) =>
   new Request(url, {
     method,
-    headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
+    headers: { "content-type": "application/json", cookie },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
 
-describe.skipIf(!enabled)("voting against Supabase", { timeout: 20_000 }, () => {
+describe.skipIf(!enabled)("voting against MySQL", { timeout: 20_000 }, () => {
   const rooms: string[] = [];
-  const users: { token: string; userId: string }[] = [];
+  const users: { cookie: string; userId: string }[] = [];
   let open = "";
   let closed = "";
   let firstSlot = 0;
@@ -65,15 +65,14 @@ describe.skipIf(!enabled)("voting against Supabase", { timeout: 20_000 }, () => 
 
   afterAll(async () => {
     const { deleteRoom } = await import("@/server/db/rooms.repo");
-    const { db } = await import("@/server/db/client");
     await Promise.all(rooms.map(deleteRoom));
-    await Promise.all(users.map((u) => db().auth.admin.deleteUser(u.userId)));
+    await (await import("@/server/auth/test-sessions")).deleteTestUsers(users.map((u) => u.userId));
   });
 
-  const put = async (slug: string, user: { token: string }, slotMs: number) => {
+  const put = async (slug: string, user: { cookie: string }, slotMs: number) => {
     const { PUT } = await import("./route");
     const body = { slotStart: new Date(slotMs).toISOString() };
-    return PUT(request(`http://test/api/rooms/${slug}/vote`, "PUT", user.token, body), {
+    return PUT(request(`http://test/api/rooms/${slug}/vote`, "PUT", user.cookie, body), {
       params: Promise.resolve({ slug }),
     });
   };
@@ -115,7 +114,7 @@ describe.skipIf(!enabled)("voting against Supabase", { timeout: 20_000 }, () => 
   it("takes a vote back", async () => {
     const { DELETE } = await import("./route");
     const response = await DELETE(
-      request(`http://test/api/rooms/${open}/vote`, "DELETE", users[0].token),
+      request(`http://test/api/rooms/${open}/vote`, "DELETE", users[0].cookie),
       { params: Promise.resolve({ slug: open }) },
     );
     expect(response.status).toBe(204);

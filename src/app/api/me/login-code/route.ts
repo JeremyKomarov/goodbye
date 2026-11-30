@@ -4,7 +4,7 @@ import { loginEmail } from "@/core/constants/login.const";
 import { LoginCodeInputSchema, type LoginCodeDto } from "@/features/room/api/login-code.dto";
 import { apiError, handlingApiErrors } from "@/server/api/error-response.server";
 import { RATE_BUDGETS, requireWithinLimit } from "@/server/api/rate-limit.server";
-import { requireCaller } from "@/server/auth/bearer";
+import { requireCaller } from "@/server/auth/session";
 import { newLoginCode } from "@/server/auth/login-code";
 import { findLoginCode, saveLoginCode } from "@/server/db/login-codes.repo";
 import { setLoginPassword } from "@/server/db/users.repo";

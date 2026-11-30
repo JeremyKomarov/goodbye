@@ -30,6 +30,8 @@ export const API_ENDPOINTS = {
   // The site's link preview, in a language.
   preview: (locale: string) => `/api/og?locale=${locale}`,
   me: {
+    // This browser's session: GET reads it, POST starts one, DELETE ends it here.
+    session: "/api/me/session",
     loginCode: "/api/me/login-code",
   },
 } as const;

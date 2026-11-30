@@ -4,7 +4,7 @@ import { ROOM_STATUSES } from "@/core/constants/room.const";
 import { CastVoteInputSchema } from "@/features/room/api/votes.dto";
 import { apiError, handlingApiErrors } from "@/server/api/error-response.server";
 import { RATE_BUDGETS, requireWithinLimit } from "@/server/api/rate-limit.server";
-import { requireCaller } from "@/server/auth/bearer";
+import { requireCaller } from "@/server/auth/session";
 import { findRoomBySlug, type RoomRecord } from "@/server/db/rooms.repo";
 import { saveVote, withdrawVote } from "@/server/db/votes.repo";
 import { allSlots } from "@/shared/utils/slots";

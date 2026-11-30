@@ -2,10 +2,10 @@ import { afterAll, describe, expect, it, vi } from "vitest";
 
 // Locking a room against the real project (`npm run test:db`). Cleaned up afterwards.
 vi.mock("server-only", () => ({}));
-const enabled = Boolean(process.env.SUPABASE_SECRET_KEY);
+const enabled = Boolean(process.env.MYSQL_HOST);
 const DAY_MS = 86_400_000;
 
-describe.skipIf(!enabled)("POST /api/rooms/[slug]/finalize against Supabase", () => {
+describe.skipIf(!enabled)("POST /api/rooms/[slug]/finalize against MySQL", () => {
   const rooms: string[] = [];
 
   afterAll(async () => {

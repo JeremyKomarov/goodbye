@@ -3,18 +3,18 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 // The exit summary against the real project (`npm run test:db`): the votes counted, the lead
 // alone or tied, the goodbyes and the most loved one, and a tie the lock drew. Cleaned up after.
 vi.mock("server-only", () => ({}));
-const enabled = Boolean(process.env.SUPABASE_SECRET_KEY);
+const enabled = Boolean(process.env.MYSQL_HOST);
 const DAY_MS = 86_400_000;
 
 // A player's session, made with the secret key rather than spending an anonymous sign-in
 // (server/db/test-sessions.ts).
-const newPlayer = async () => (await import("@/server/db/test-sessions")).testSession();
+const newPlayer = async () => (await import("@/server/auth/test-sessions")).testSession();
 
-describe.skipIf(!enabled)("the exit summary against Supabase", { timeout: 30_000 }, () => {
+describe.skipIf(!enabled)("the exit summary against MySQL", { timeout: 30_000 }, () => {
   let slug = "";
   let roomId = "";
   let slots: number[] = [];
-  const users: { token: string; userId: string }[] = [];
+  const users: { cookie: string; userId: string }[] = [];
 
   beforeAll(async () => {
     const { insertRoom } = await import("@/server/db/rooms.repo");
@@ -48,9 +48,8 @@ describe.skipIf(!enabled)("the exit summary against Supabase", { timeout: 30_000
 
   afterAll(async () => {
     const { deleteRoom } = await import("@/server/db/rooms.repo");
-    const { db } = await import("@/server/db/client");
     if (roomId) await deleteRoom(roomId);
-    await Promise.all(users.map((u) => db().auth.admin.deleteUser(u.userId)));
+    await (await import("@/server/auth/test-sessions")).deleteTestUsers(users.map((u) => u.userId));
   });
 
   const read = async () => {
@@ -86,8 +85,8 @@ describe.skipIf(!enabled)("the exit summary against Supabase", { timeout: 30_000
 
   it("counts the goodbyes and finds the most loved", async () => {
     const { insertWallMessage, saveReaction } = await import("@/server/db/wall.repo");
-    const first = await insertWallMessage(users[0].token, roomId, "first");
-    const second = await insertWallMessage(users[1].token, roomId, "second");
+    const first = await insertWallMessage(roomId, users[0].userId, "first");
+    const second = await insertWallMessage(roomId, users[1].userId, "second");
     const react = (user: number, messageId: number) =>
       saveReaction({ ...users[user], roomId, messageId, emoji: "❤️" });
     await react(1, first.id);

@@ -3,11 +3,11 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 // The host's view against the real project (`npm run test:db`): only the admin token reads it,
 // and it shows the players with their codes and whether they have voted. The room and the user are deleted afterwards.
 vi.mock("server-only", () => ({}));
-const enabled = Boolean(process.env.SUPABASE_SECRET_KEY);
+const enabled = Boolean(process.env.MYSQL_HOST);
 const DAY_MS = 86_400_000;
 const TOKEN = "a-token-of-at-least-twenty-characters";
 
-describe.skipIf(!enabled)("the host's page against Supabase", { timeout: 20_000 }, () => {
+describe.skipIf(!enabled)("the host's page against MySQL", { timeout: 20_000 }, () => {
   let slug = "";
   let roomId = "";
   let userId = "";
@@ -37,7 +37,7 @@ describe.skipIf(!enabled)("the host's page against Supabase", { timeout: 20_000 
     roomId = room.id;
     const { allSlots } = await import("@/shared/utils/slots");
     firstSlot = new Date(allSlots(room)[0].ms).toISOString();
-    const { testSession } = await import("@/server/db/test-sessions");
+    const { testSession } = await import("@/server/auth/test-sessions");
     ({ userId } = await testSession());
     const { savePlayerName } = await import("@/server/db/players.repo");
     const { saveLoginCode } = await import("@/server/db/login-codes.repo");
@@ -47,9 +47,8 @@ describe.skipIf(!enabled)("the host's page against Supabase", { timeout: 20_000 
 
   afterAll(async () => {
     const { deleteRoom } = await import("@/server/db/rooms.repo");
-    const { db } = await import("@/server/db/client");
     if (roomId) await deleteRoom(roomId);
-    if (userId) await db().auth.admin.deleteUser(userId);
+    if (userId) await (await import("@/server/auth/test-sessions")).deleteTestUsers([userId]);
   });
 
   const get = async (token?: string) => {
@@ -115,23 +114,15 @@ describe.skipIf(!enabled)("the host's page against Supabase", { timeout: 20_000 
   });
 
   it("deletes a goodbye from the wall", async () => {
-    const { db } = await import("@/server/db/client");
-    const { data } = await db()
-      .from("wall_messages")
-      .insert({ room_id: roomId, user_id: userId, display_name: "-", body: "delete me" })
-      .select("id")
-      .single<{ id: number }>();
+    const { countWallMessages, insertWallMessage } = await import("@/server/db/wall.repo");
+    const message = await insertWallMessage(roomId, userId, "delete me");
     const { DELETE } = await import("./messages/[messageId]/route");
     const request = new Request("http://test", {
       method: "DELETE",
       headers: { "x-admin-token": TOKEN },
     });
-    const params = Promise.resolve({ slug, messageId: String(data!.id) });
+    const params = Promise.resolve({ slug, messageId: String(message.id) });
     expect((await DELETE(request, { params })).status).toBe(204);
-    const { count } = await db()
-      .from("wall_messages")
-      .select("*", { count: "exact", head: true })
-      .eq("room_id", roomId);
-    expect(count).toBe(0);
+    expect(await countWallMessages(roomId)).toBe(0);
   });
 });

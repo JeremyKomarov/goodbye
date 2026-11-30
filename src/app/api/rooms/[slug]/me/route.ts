@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { API_ERROR_CODES } from "@/core/api/api-error";
 import { SaveNameInputSchema } from "@/features/room/api/players.dto";
 import { apiError, handlingApiErrors } from "@/server/api/error-response.server";
-import { requireCaller } from "@/server/auth/bearer";
+import { requireCaller } from "@/server/auth/session";
 import { savePlayerName } from "@/server/db/players.repo";
 import { findRoomBySlug } from "@/server/db/rooms.repo";
 

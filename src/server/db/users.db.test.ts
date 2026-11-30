@@ -1,25 +1,37 @@
 import { afterAll, describe, expect, it, vi } from "vitest";
 
-// Against the real project (`npm run test:db`): a player's session (./test-sessions.ts), then the
-// server's check of the token. The user is deleted afterwards.
+// Against MYSQL_* (`npm run test:db`): a session the app starts names its user until it is
+// ended, and deleting the user ends every session they had.
 vi.mock("server-only", () => ({}));
-const enabled = Boolean(process.env.SUPABASE_SECRET_KEY);
+const users: string[] = [];
 
-describe.skipIf(!enabled)("players' sessions against Supabase", () => {
-  let userId: string | undefined;
-
+describe.skipIf(!process.env.MYSQL_HOST)("users and sessions against MySQL", () => {
   afterAll(async () => {
-    const { db } = await import("./client");
-    if (userId) await db().auth.admin.deleteUser(userId);
+    const { deleteUsers } = await import("./users.repo");
+    const { closeDatabase } = await import("./client");
+    await deleteUsers(users);
+    await closeDatabase();
   });
 
-  it("accepts a player's token and rejects a made-up one", async () => {
-    const { testSession } = await import("./test-sessions");
-    const session = await testSession();
-    userId = session.userId;
+  it("names the user of a session, and nobody once it has ended", async () => {
+    const { createSession, createUser, deleteSession, userIdForSession } = await import("./users.repo");
+    const userId = await createUser();
+    users.push(userId);
+    await createSession(userId, "1".repeat(64));
+    await createSession(userId, "2".repeat(64));
+    expect(await userIdForSession("1".repeat(64))).toBe(userId);
+    expect(await userIdForSession("f".repeat(64))).toBeNull();
 
-    const { userIdForAccessToken } = await import("./users.repo");
-    expect(await userIdForAccessToken(session.token)).toBe(userId);
-    expect(await userIdForAccessToken("not-a-token")).toBeNull();
+    await deleteSession("1".repeat(64));
+    expect(await userIdForSession("1".repeat(64))).toBeNull();
+    expect(await userIdForSession("2".repeat(64))).toBe(userId);
+  });
+
+  it("ends a deleted user's sessions with them", async () => {
+    const { createSession, createUser, deleteUsers, userIdForSession } = await import("./users.repo");
+    const userId = await createUser();
+    await createSession(userId, "3".repeat(64));
+    await deleteUsers([userId]);
+    expect(await userIdForSession("3".repeat(64))).toBeNull();
   });
 });

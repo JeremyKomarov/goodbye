@@ -3,7 +3,7 @@ import { afterAll, describe, expect, it, vi } from "vitest";
 // Against the real database: `npm run test:db` loads .env.local. Plain `npm test` has no secret
 // key in its environment, so this skips — and imports nothing that would demand one.
 vi.mock("server-only", () => ({}));
-const enabled = Boolean(process.env.SUPABASE_SECRET_KEY);
+const enabled = Boolean(process.env.MYSQL_HOST);
 
 const DAY_MS = 86_400_000;
 const isoDate = (ms: number) => new Date(ms).toISOString().slice(0, 10);
@@ -36,7 +36,7 @@ const post = async (body: unknown, ip = RUN_IP) => {
   return POST(request);
 };
 
-describe.skipIf(!enabled)("POST /api/rooms against Supabase", () => {
+describe.skipIf(!enabled)("POST /api/rooms against MySQL", () => {
   const created: string[] = [];
 
   afterAll(async () => {

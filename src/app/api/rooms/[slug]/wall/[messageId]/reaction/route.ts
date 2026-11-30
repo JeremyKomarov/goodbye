@@ -3,7 +3,7 @@ import { API_ERROR_CODES, ApiError } from "@/core/api/api-error";
 import { ReactInputSchema } from "@/features/room/api/wall.dto";
 import { apiError, handlingApiErrors } from "@/server/api/error-response.server";
 import { RATE_BUDGETS, requireWithinLimit } from "@/server/api/rate-limit.server";
-import { requireCaller } from "@/server/auth/bearer";
+import { requireCaller } from "@/server/auth/session";
 import { findRoomBySlug } from "@/server/db/rooms.repo";
 import { removeReaction, saveReaction } from "@/server/db/wall.repo";
 

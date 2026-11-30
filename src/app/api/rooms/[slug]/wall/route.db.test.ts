@@ -3,24 +3,24 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 // The wall against the real project (`npm run test:db`): a player posts and reacts, a stranger
 // can't, the 3-second spacing holds, and the wall reads it all back. Cleaned up afterwards.
 vi.mock("server-only", () => ({}));
-const enabled = Boolean(process.env.SUPABASE_SECRET_KEY);
+const enabled = Boolean(process.env.MYSQL_HOST);
 const DAY_MS = 86_400_000;
 
 // A player's session, made with the secret key rather than spending an anonymous sign-in
 // (server/db/test-sessions.ts).
-const newPlayer = async () => (await import("@/server/db/test-sessions")).testSession();
+const newPlayer = async () => (await import("@/server/auth/test-sessions")).testSession();
 
-const call = (url: string, method: string, token: string, body?: unknown) =>
+const call = (url: string, method: string, cookie: string, body?: unknown) =>
   new Request(url, {
     method,
-    headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
+    headers: { "content-type": "application/json", cookie },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
 
-describe.skipIf(!enabled)("the wall against Supabase", { timeout: 20_000 }, () => {
+describe.skipIf(!enabled)("the wall against MySQL", { timeout: 20_000 }, () => {
   let slug = "";
   let roomId = "";
-  const users: { token: string; userId: string }[] = [];
+  const users: { cookie: string; userId: string }[] = [];
 
   beforeAll(async () => {
     const { insertRoom } = await import("@/server/db/rooms.repo");
@@ -50,14 +50,13 @@ describe.skipIf(!enabled)("the wall against Supabase", { timeout: 20_000 }, () =
 
   afterAll(async () => {
     const { deleteRoom } = await import("@/server/db/rooms.repo");
-    const { db } = await import("@/server/db/client");
     if (roomId) await deleteRoom(roomId);
-    await Promise.all(users.map((u) => db().auth.admin.deleteUser(u.userId)));
+    await (await import("@/server/auth/test-sessions")).deleteTestUsers(users.map((u) => u.userId));
   });
 
-  const post = async (user: { token: string }, body: string) => {
+  const post = async (user: { cookie: string }, body: string) => {
     const { POST } = await import("./route");
-    const request = call(`http://test/api/rooms/${slug}/wall`, "POST", user.token, { body });
+    const request = call(`http://test/api/rooms/${slug}/wall`, "POST", user.cookie, { body });
     return POST(request, { params: Promise.resolve({ slug }) });
   };
 
@@ -76,7 +75,7 @@ describe.skipIf(!enabled)("the wall against Supabase", { timeout: 20_000 }, () =
     const { RATE_BUDGETS } = await import("@/server/api/rate-limit.server");
     const spam = () =>
       POST(new Request(`http://test/api/rooms/${slug}/wall`, {
-        method: "POST", headers: { authorization: `Bearer ${users[2].token}` }, body: "{",
+        method: "POST", headers: { cookie: users[2].cookie }, body: "{",
       }), { params: Promise.resolve({ slug }) });
     // users[2] spends only this budget: posts that fail on the body still count, and write nothing.
     for (let attempt = 0; attempt < RATE_BUDGETS.wallPost.max; attempt++)
@@ -96,8 +95,8 @@ describe.skipIf(!enabled)("the wall against Supabase", { timeout: 20_000 }, () =
       (await GET(new Request("http://test"), { params: Promise.resolve({ slug }) })).json();
     const [message] = (await read()).messages;
     const { PUT } = await import("./[messageId]/reaction/route");
-    const reactAs = (user: { token: string }) =>
-      PUT(call("http://test", "PUT", user.token, { emoji: "❤️" }), {
+    const reactAs = (user: { cookie: string }) =>
+      PUT(call("http://test", "PUT", user.cookie, { emoji: "❤️" }), {
         params: Promise.resolve({ slug, messageId: String(message.id) }),
       });
     expect((await reactAs(users[0])).status).toBe(204);
