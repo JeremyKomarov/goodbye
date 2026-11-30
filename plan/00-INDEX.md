@@ -38,9 +38,9 @@ The table of contents. **Status only — never content.** Every detail lives in 
 | 30 | MySQL holds the data | done | [30-mysql-data.md](30-mysql-data.md) |
 | 31 | The app's own session replaces Supabase Auth | done | [31-own-sessions.md](31-own-sessions.md) |
 | 32 | Live updates over server-sent events | done | [32-live-over-sse.md](32-live-over-sse.md) |
-| 33 | Supabase is gone, Hostinger is the only host | in progress | [33-hostinger-only.md](33-hostinger-only.md) |
+| 33 | Supabase is gone, Hostinger is the only host | done | [33-hostinger-only.md](33-hostinger-only.md) |
 
-**Now:** 33 · **Next:** —
+**Now:** — · **Next:** —
 
 The step inside that phase, and how it is going, live in [`NOW.md`](NOW.md) — this line stays
 phase-level. `guard` fails if the two disagree.

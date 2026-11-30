@@ -3,7 +3,7 @@
 **Goal:** nothing in the repository depends on Supabase or Vercel, and the app runs on Hostinger
 against its MySQL.
 **Depends on:** 32
-**Status:** in progress
+**Status:** done
 
 ## Steps
 `[ ]` not started · `[~]` in flight now (one, and `plan/NOW.md` names it) · `[x]` done, struck through.
@@ -15,7 +15,7 @@ thing, or `npm run guard` fails: `in progress` means exactly one `[~]`, and a `[
 - [x] ~~33.1 — remove `@supabase/supabase-js`, `core/supabase/`, `supabase/migrations/`, its env values and CSP origins; the `MYSQL_*` values in `env.server.ts` (M)~~
 - [x] ~~33.2 — old rooms, users, sessions and rate-limit windows are cleaned up on a timer (M)~~
 - [x] ~~33.3 — decisions that supersede #2 and #15, the `AGENTS.md` indexes, `.env.example` and the Hosting row (S)~~
-- [~] 33.4 — deploy to Hostinger with the `MYSQL_*` values set, and check a live room at 360px and 1280px (S)
+- [x] ~~33.4 — deploy to Hostinger with the `MYSQL_*` values set, and check a live room at 360px and 1280px (S)~~
 
 ## Done when
 The Hostinger site makes a room, two phones join it and see each other live, and `grep -ri
@@ -38,4 +38,7 @@ supabase src` finds nothing.
   next heartbeat, where it is at once locally: the CDN passes the close on only when a write fails.
 - The address check failed as feared: the CDN keeps the client's `x-forwarded-for` first, so a
   made-up entry dodged the budgets. `callerIp` reads `x-real-ip`, else the last entry (#22).
+- After the push, on the live site: thirty failed sign-ins and then a fresh made-up entry were both
+  refused, and from one machine its IPv4 address was still let through while its spent IPv6 one
+  was refused — one budget per visitor, which no header changes.
 

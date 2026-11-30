@@ -95,7 +95,7 @@ a playbook already does it.
 
 ## What is next, in order
 
-Phases 01–29 are done. New work starts as a phase (`/new-phase`), not ad hoc.
+Phases 01–33 are done. New work starts as a phase (`/new-phase`), not ad hoc.
 
 Nothing is queued.
 
