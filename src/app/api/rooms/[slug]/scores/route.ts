@@ -7,6 +7,8 @@ import { requireCaller } from "@/server/auth/session";
 import { isPlayer } from "@/server/db/players.repo";
 import { findRoomBySlug } from "@/server/db/rooms.repo";
 import { insertScore, listBestScores } from "@/server/db/scores.repo";
+import { announce } from "@/server/live/room-bus";
+import { ROOM_TABLES } from "@/shared/api/live.dto";
 
 const ROUTE = "/api/rooms/[slug]/scores";
 type Context = RouteContext<"/api/rooms/[slug]/scores">;
@@ -44,5 +46,6 @@ export const POST = handlingApiErrors(ROUTE, async (request: Request, { params }
     return apiError(API_ERROR_CODES.forbidden, { route: ROUTE });
 
   await insertScore(room.id, caller.userId, parsed.data.game, parsed.data.score);
+  announce(room.id, ROOM_TABLES.scores);
   return new NextResponse(null, { status: 204 });
 });

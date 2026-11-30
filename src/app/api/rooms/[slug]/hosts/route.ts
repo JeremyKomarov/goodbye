@@ -7,6 +7,8 @@ import { requireCaller } from "@/server/auth/session";
 import { addHost } from "@/server/db/hosts.repo";
 import { findAdminTokenHash, findRoomBySlug } from "@/server/db/rooms.repo";
 import { deleteVoteOf } from "@/server/db/votes.repo";
+import { announce } from "@/server/live/room-bus";
+import { ROOM_TABLES } from "@/shared/api/live.dto";
 
 const ROUTE = "/api/rooms/[slug]/hosts";
 
@@ -29,6 +31,8 @@ export const POST = handlingApiErrors(
     await addHost(room.id, caller.userId);
     // The host doesn't vote: a vote cast from this browser before the room knew it goes.
     await deleteVoteOf(room.id, caller.userId);
+    announce(room.id, ROOM_TABLES.hosts);
+    announce(room.id, ROOM_TABLES.votes);
     return new NextResponse(null, { status: 204 });
   },
 );

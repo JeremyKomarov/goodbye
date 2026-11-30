@@ -5,6 +5,8 @@ import { apiError, handlingApiErrors } from "@/server/api/error-response.server"
 import { requireCaller } from "@/server/auth/session";
 import { savePlayerName } from "@/server/db/players.repo";
 import { findRoomBySlug } from "@/server/db/rooms.repo";
+import { announce } from "@/server/live/room-bus";
+import { ROOM_TABLES } from "@/shared/api/live.dto";
 
 const ROUTE = "/api/rooms/[slug]/me";
 
@@ -22,6 +24,7 @@ export const PUT = handlingApiErrors(
     if (!room) return apiError(API_ERROR_CODES.not_found, { route: ROUTE });
 
     await savePlayerName(room.id, caller.userId, parsed.data.name);
+    announce(room.id, ROOM_TABLES.players);
     return new NextResponse(null, { status: 204 });
   },
 );

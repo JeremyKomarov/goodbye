@@ -205,23 +205,25 @@ async function winningSlot(tx: Sql, room: RoomRow): Promise<Date | null> {
 /**
  * Locks the room to its winning hour once voting time is over: idempotent, and the room's row is
  * held while the hour is drawn, so two callers can't draw twice. Before the close it changes
- * nothing. Null for an unknown slug.
+ * nothing. `locked` is true for the one call that locked it. Null for an unknown slug.
  */
-export async function finalizeRoom(slug: string): Promise<RoomRecord | null> {
+export async function finalizeRoom(
+  slug: string,
+): Promise<{ room: RoomRecord; locked: boolean } | null> {
   if (!SLUG_PATTERN.test(slug)) return null;
-  const row = await transaction(async (tx) => {
+  const result = await transaction(async (tx) => {
     const room = await roomWhere(tx, "slug", slug, true);
     if (!room) return null;
     if (room.status !== ROOM_STATUSES.voting || Date.now() < room.voting_closes_at.getTime())
-      return room;
+      return { row: room, locked: false };
     await tx.run("UPDATE rooms SET status = ?, locked_slot = ? WHERE id = ?", [
       ROOM_STATUSES.locked,
       await winningSlot(tx, room),
       room.id,
     ]);
-    return roomWhere(tx, "id", room.id);
+    return { row: (await roomWhere(tx, "id", room.id))!, locked: true };
   }).catch(rethrow);
-  return row && toRecord(row);
+  return result && { room: toRecord(result.row), locked: result.locked };
 }
 
 /** Locks the room now to the leading hour, closing the vote; a room not voting is unchanged. */

@@ -8,6 +8,8 @@ import { requireCaller } from "@/server/auth/session";
 import { findRoomBySlug, type RoomRecord } from "@/server/db/rooms.repo";
 import { saveVote, withdrawVote } from "@/server/db/votes.repo";
 import { allSlots } from "@/shared/utils/slots";
+import { announce } from "@/server/live/room-bus";
+import { ROOM_TABLES } from "@/shared/api/live.dto";
 
 const ROUTE = "/api/rooms/[slug]/vote";
 type Context = RouteContext<"/api/rooms/[slug]/vote">;
@@ -39,6 +41,7 @@ export const PUT = handlingApiErrors(ROUTE, async (request: Request, { params }:
     return apiError(API_ERROR_CODES.invalid_input, { route: ROUTE, field: "slotStart" });
 
   await saveVote(room.id, caller.userId, new Date(slotMs).toISOString());
+  announce(room.id, ROOM_TABLES.votes);
   return new NextResponse(null, { status: 204 });
 });
 
@@ -48,5 +51,6 @@ export const DELETE = handlingApiErrors(ROUTE, async (request: Request, { params
   await requireWithinLimit(RATE_BUDGETS.vote, caller.userId);
   const room = await openRoom((await params).slug);
   await withdrawVote(room.id, caller.userId);
+  announce(room.id, ROOM_TABLES.votes);
   return new NextResponse(null, { status: 204 });
 });

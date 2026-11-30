@@ -71,7 +71,7 @@ describe.skipIf(!process.env.MYSQL_HOST)("rooms.repo against MySQL", () => {
   it("changes nothing before voting closes", async () => {
     const { finalizeRoom } = await repo();
     const { made } = await makeRoom(new Date(Date.now() + HOUR));
-    expect(await finalizeRoom(made.slug)).toEqual(made);
+    expect(await finalizeRoom(made.slug)).toEqual({ room: made, locked: false });
   });
 
   it("locks to the most voted hour once voting is over, and only once", async () => {
@@ -81,8 +81,11 @@ describe.skipIf(!process.env.MYSQL_HOST)("rooms.repo against MySQL", () => {
     await vote(made.id, `${day}T15:00:00.000Z`);
     await vote(made.id, `${day}T15:00:00.000Z`);
     const locked = await finalizeRoom(made.slug);
-    expect(locked).toMatchObject({ status: "locked", lockedSlot: `${day}T15:00:00.000Z` });
-    expect(await finalizeRoom(made.slug)).toEqual(locked);
+    expect(locked).toMatchObject({
+      room: { status: "locked", lockedSlot: `${day}T15:00:00.000Z` },
+      locked: true,
+    });
+    expect(await finalizeRoom(made.slug)).toEqual({ room: locked!.room, locked: false });
   });
 
   it("draws a tie among the tied hours", async () => {
@@ -91,13 +94,15 @@ describe.skipIf(!process.env.MYSQL_HOST)("rooms.repo against MySQL", () => {
     await vote(made.id, `${day}T10:00:00.000Z`);
     await vote(made.id, `${day}T12:00:00.000Z`);
     const locked = await finalizeRoom(made.slug);
-    expect([`${day}T10:00:00.000Z`, `${day}T12:00:00.000Z`]).toContain(locked?.lockedSlot);
+    expect([`${day}T10:00:00.000Z`, `${day}T12:00:00.000Z`]).toContain(locked?.room.lockedSlot);
   });
 
   it("with no votes, locks to the first hour after the close", async () => {
     const { finalizeRoom } = await repo();
     const { made, day } = await makeRoom(new Date(Date.now() - 1000));
-    expect(await finalizeRoom(made.slug)).toMatchObject({ lockedSlot: `${day}T09:00:00.000Z` });
+    expect(await finalizeRoom(made.slug)).toMatchObject({
+      room: { lockedSlot: `${day}T09:00:00.000Z` },
+    });
   });
 
   it("locks now on the host's word, closing the vote", async () => {

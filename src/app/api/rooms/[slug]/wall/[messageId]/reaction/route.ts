@@ -6,6 +6,8 @@ import { RATE_BUDGETS, requireWithinLimit } from "@/server/api/rate-limit.server
 import { requireCaller } from "@/server/auth/session";
 import { findRoomBySlug } from "@/server/db/rooms.repo";
 import { removeReaction, saveReaction } from "@/server/db/wall.repo";
+import { announce } from "@/server/live/room-bus";
+import { ROOM_TABLES } from "@/shared/api/live.dto";
 
 const ROUTE = "/api/rooms/[slug]/wall/[messageId]/reaction";
 type Context = RouteContext<"/api/rooms/[slug]/wall/[messageId]/reaction">;
@@ -36,6 +38,7 @@ export const PUT = handlingApiErrors(ROUTE, async (request: Request, { params }:
     userId: caller.userId,
     emoji: parsed.data.emoji,
   });
+  announce(roomId, ROOM_TABLES.wallReactions);
   return new NextResponse(null, { status: 204 });
 });
 
@@ -43,7 +46,8 @@ export const PUT = handlingApiErrors(ROUTE, async (request: Request, { params }:
 export const DELETE = handlingApiErrors(ROUTE, async (request: Request, { params }: Context) => {
   const caller = await requireCaller(request);
   await requireWithinLimit(RATE_BUDGETS.reaction, caller.userId);
-  const { messageId } = await target(params);
+  const { roomId, messageId } = await target(params);
   await removeReaction(messageId, caller.userId);
+  announce(roomId, ROOM_TABLES.wallReactions);
   return new NextResponse(null, { status: 204 });
 });

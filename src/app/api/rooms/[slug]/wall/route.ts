@@ -11,6 +11,8 @@ import { findRoomBySlug } from "@/server/db/rooms.repo";
 import {
   insertWallMessage, listWallMessages, listWallReactions, type WallMessageRecord,
 } from "@/server/db/wall.repo";
+import { announce } from "@/server/live/room-bus";
+import { ROOM_TABLES } from "@/shared/api/live.dto";
 
 const ROUTE = "/api/rooms/[slug]/wall";
 type Context = RouteContext<"/api/rooms/[slug]/wall">;
@@ -58,5 +60,6 @@ export const POST = handlingApiErrors(ROUTE, async (request: Request, { params }
     return apiError(API_ERROR_CODES.forbidden, { route: ROUTE });
 
   const message = await insertWallMessage(room.id, caller.userId, parsed.data.body);
+  announce(room.id, ROOM_TABLES.wallMessages);
   return NextResponse.json(toMessageDto(message), { status: 201 });
 });

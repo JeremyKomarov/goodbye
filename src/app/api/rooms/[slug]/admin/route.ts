@@ -15,6 +15,8 @@ import {
 } from "@/server/db/rooms.repo";
 import { listVotes } from "@/server/db/votes.repo";
 import { listWallMessages } from "@/server/db/wall.repo";
+import { announce } from "@/server/live/room-bus";
+import { ROOM_TABLES } from "@/shared/api/live.dto";
 
 const ROUTE = "/api/rooms/[slug]/admin";
 type Context = RouteContext<"/api/rooms/[slug]/admin">;
@@ -85,5 +87,6 @@ export const PATCH = handlingApiErrors(ROUTE, async (request: Request, { params 
   } else {
     next = room.status === ROOM_STATUSES.exited ? await undoExit(room) : room;
   }
+  if (next !== room) announce(room.id, ROOM_TABLES.rooms);
   return NextResponse.json(toRoomDto(next));
 });
