@@ -3,9 +3,9 @@
 The working file. **One step at a time, rewritten as the work moves** — not appended to.
 `npm run guard` fails if this disagrees with the `[~]` step in the phase files.
 
-**Step:** 35.1 — every per-visitor API answer says `Cache-Control: private, no-store`
+**Step:** 35.3 — every room page says `noindex`, and `app/robots.ts`
 **Since:** 2026-11-30
-**State:** the header is set in `handlingApiErrors` and checked on `next start`. Left: the same through Hostinger's CDN once deployed.
+**State:** not begun. 35.1 and 35.2 are in, each waiting on a deploy for its live check.
 **Blocked by:** —
 
 ---

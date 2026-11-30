@@ -14,9 +14,9 @@ by a check that fails without it.
 thing, or `npm run guard` fails: `in progress` means exactly one `[~]`, and a `[~]` means
 `in progress` (`05 §2`).
 
-- [~] 35.1 — every API answer that reads a session or a room says `Cache-Control: private, no-store`, set in one place; checked through Hostinger's CDN with two browsers' cookies on `/api/rooms/<slug>/me` (M)
+- [ ] 35.1 — every API answer that reads a session or a room says `Cache-Control: private, no-store`, set in one place; checked through Hostinger's CDN with two browsers' cookies on `/api/rooms/<slug>/me` (M)
 - [ ] 35.2 — `Strict-Transport-Security` in `next.config.ts`'s headers, unless `curl -I` on the live site shows the CDN already sends it (S)
-- [ ] 35.3 — every room page says `noindex`, as the admin page does, and `app/robots.ts` exists; a room link pasted into WhatsApp still shows its card (S)
+- [~] 35.3 — every room page says `noindex`, as the admin page does, and `app/robots.ts` exists; a room link pasted into WhatsApp still shows its card (S)
 - [ ] 35.4 — a test per write route under `/api/rooms/[slug]` with a session that plays in another room: refused, nothing written (M)
 - [ ] 35.5 — run `/security-review` over `src/server` and `src/app/api`; each finding is fixed here or becomes a step of this phase (M)
 
@@ -41,3 +41,12 @@ red.
   `private, no-store` (`PRIVATE_ANSWER`). Next still swaps in its own `no-store` on some routes,
   which forbids storing just the same. The link previews keep their own (38.4); `/live` keeps
   `no-cache, no-transform`, room-wide and the header it was proven live with in 33.4.
+- Live before 35.1 shipped: the CDN answered `x-hcdn-cache-status: DYNAMIC` on
+  `GET /api/me/session` and passed 404s through, so nothing was kept. The header makes that hold
+  whatever the CDN's settings are. 35.1 stays open for the same check once it is deployed.
+- 35.2: `curl -I` on the live site shows no `Strict-Transport-Security`; `http://` already answers
+  301 to `https://`.
+- 35.2: `max-age=63072000`, production only, and no `includeSubDomains`, since the site may move
+  to the owner's own domain, whose other subdomains it doesn't know. On `next start`, pages and API
+  answers both carry it. Stays open for `curl -I` on the live site once deployed.
+- `production` was made by PR #2's `release` run at `d01007b`, and the owner switched hPanel to it.

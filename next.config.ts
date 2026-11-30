@@ -22,8 +22,14 @@ const csp = [
   ...(isDev ? [] : ["upgrade-insecure-requests"]),
 ].join("; ");
 
+// Hostinger's CDN sends no HSTS (checked live, plan 35.2), though it redirects http to https. Two
+// years, and no `includeSubDomains`: the site may move to a domain of the owner's whose other
+// subdomains this app doesn't know about. Over http (`next dev`, e2e) a browser ignores it anyway.
+const hsts = { key: "Strict-Transport-Security", value: "max-age=63072000" };
+
 const securityHeaders = [
   { key: "Content-Security-Policy", value: csp },
+  ...(isDev ? [] : [hsts]),
   { key: "Referrer-Policy", value: "no-referrer" },
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "X-Frame-Options", value: "DENY" },
