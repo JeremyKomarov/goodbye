@@ -22,29 +22,133 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
-          node-version: "22"
+          node-version-file: .nvmrc
           cache: npm
       - run: npm ci
       - run: npm run verify
 
-  # The end-to-end run (playwright.config.ts), against the dev server. CI has no database, so
-  # nothing is written: the room's run and the database read skip (`E2E_NO_DATABASE`), and the
-  # MYSQL_* values are placeholders only so the server boots.
-  e2e:
+  # The production build, as Hostinger runs it (webpack, docs/DECISIONS.md #18). Typecheck and lint
+  # pass on a page that reads `cookies()` outside `<Suspense>`; only `next build` refuses it. Nothing
+  # in the build reaches the database: the MYSQL_* values are placeholders so `env.server.ts` parses.
+  build:
     runs-on: ubuntu-latest
     env:
       NEXT_PUBLIC_SITE_URL: http://localhost:3000
       MYSQL_HOST: ci-has-no-database
       MYSQL_DATABASE: goodbye
       MYSQL_USER: goodbye
-      MYSQL_PASSWORD: ci-has-no-database
-      E2E_NO_DATABASE: "1"
+      MYSQL_PASSWORD: goodbye
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
-          node-version: "22"
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+
+  # The `*.db.test.ts` files, against a fresh MariaDB at the major Hostinger runs (11.x; 11.4 is
+  # compose.yaml's too). The app makes its own tables on its first query. Every one of those files
+  # skips without MYSQL_HOST, so the last step fails the job unless each test ran.
+  test-db:
+    runs-on: ubuntu-latest
+    services:
+      db:
+        image: mariadb:11.4
+        env:
+          MARIADB_ROOT_PASSWORD: goodbye-root
+          MARIADB_DATABASE: goodbye
+          MARIADB_USER: goodbye
+          MARIADB_PASSWORD: goodbye
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd "healthcheck.sh --connect --innodb_initialized"
+          --health-interval 2s --health-timeout 5s --health-retries 30
+    env:
+      NEXT_PUBLIC_SITE_URL: http://localhost:3000
+      MYSQL_HOST: 127.0.0.1
+      MYSQL_PORT: "3306"
+      MYSQL_DATABASE: goodbye
+      MYSQL_USER: goodbye
+      MYSQL_PASSWORD: goodbye
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run test:db -- --reporter=default --reporter=json --outputFile.json=db-results.json
+      - name: every database test ran
+        run: >-
+          node -e "const r = require('./db-results.json');
+          const skipped = r.numPendingTests + r.numTodoTests;
+          console.log(r.numPassedTests + ' passed, ' + skipped + ' skipped');
+          if (!r.numTotalTests || skipped) process.exit(1);"
+
+  # The end-to-end run (playwright.config.ts) against `next start` on a production build, as
+  # Hostinger runs it, with a MariaDB of its own: the specs that write make throwaway rooms there,
+  # and fail rather than skip if it is missing (e2e/rooms.ts). `/dev/error` exists only on the dev
+  # server, so error.spec.ts skips on the build and runs once more on the dev server at the end.
+  e2e:
+    runs-on: ubuntu-latest
+    services:
+      db:
+        image: mariadb:11.4
+        env:
+          MARIADB_ROOT_PASSWORD: goodbye-root
+          MARIADB_DATABASE: goodbye
+          MARIADB_USER: goodbye
+          MARIADB_PASSWORD: goodbye
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd "healthcheck.sh --connect --innodb_initialized"
+          --health-interval 2s --health-timeout 5s --health-retries 30
+    env:
+      NEXT_PUBLIC_SITE_URL: http://localhost:3000
+      MYSQL_HOST: 127.0.0.1
+      MYSQL_PORT: "3306"
+      MYSQL_DATABASE: goodbye
+      MYSQL_USER: goodbye
+      MYSQL_PASSWORD: goodbye
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium
+      - run: npm run build
       - run: npm run e2e
+        env:
+          E2E_SERVER: start
+      - run: npm run e2e -- e2e/error.spec.ts
+
+  # The release (docs/DECISIONS.md #23). hPanel deploys the `production` branch, and only this job
+  # moves it: to a commit pushed to main, once every job above has passed on that commit. It only
+  # ever fast-forwards, so a run that ends after a newer one leaves production where it is, and a
+  # production that has moved off main's line fails here, loudly. A rollback is `production` reset
+  # by hand to an older green commit; the next green push to main moves it on again.
+  release:
+    needs: [verify, build, test-db, e2e]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: release
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: fast-forward production to this commit
+        run: |
+          if git fetch origin production && git merge-base --is-ancestor HEAD FETCH_HEAD; then
+            echo "production is already at or past $GITHUB_SHA"
+          else
+            git push origin "HEAD:refs/heads/production"
+          fi
