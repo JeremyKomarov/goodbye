@@ -1,5 +1,7 @@
 import { API_ERROR_CODES, ApiError } from "@/core/api/api-error";
-import { LIVE_SIGNALS, LiveSignalInputSchema, type LiveEvent } from "@/shared/api/live.dto";
+import {
+  LIVE_PING, LIVE_SIGNALS, LiveSignalInputSchema, type LiveEvent,
+} from "@/shared/api/live.dto";
 import { apiError, handlingApiErrors } from "@/server/api/error-response.server";
 import { requireCaller } from "@/server/auth/session";
 import { findPlayerName } from "@/server/db/players.repo";
@@ -55,7 +57,8 @@ export const GET = handlingApiErrors(
         if (!streamId) return controller.close();
         heartbeat = setInterval(() => {
           try {
-            write(": ping\n\n");
+            // With data: a browser drops an event whose data is empty.
+            write(`event: ${LIVE_PING}\ndata: 1\n\n`);
           } catch {
             stop();
           }

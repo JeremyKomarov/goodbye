@@ -1,9 +1,8 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { QUERY_KEYS } from "@/core/constants/query-keys.const";
-import {
-  joinRoomChannel, ROOM_TABLES, type RoomChannel, type RoomPeer, type RoomTable,
-} from "@/core/supabase/realtime";
+import { joinRoomChannel, type RoomChannel } from "@/shared/api/live.api";
+import { ROOM_TABLES, type LivePeer, type RoomTable } from "@/shared/api/live.dto";
 import type { Player } from "@/features/room/types/room.types";
 import { useNow } from "@/shared/hooks/useNow";
 
@@ -36,14 +35,14 @@ export function useRoomChannel(slug: string, roomId: string | undefined, me: Pla
   const queryClient = useQueryClient();
   const channel = useRef<RoomChannel | null>(null);
   const rainListeners = useRef(new Set<RainListener>());
-  const [online, setOnline] = useState<RoomPeer[]>([]);
-  const [typing, setTyping] = useState<Record<string, { peer: RoomPeer; until: number }>>({});
+  const [online, setOnline] = useState<LivePeer[]>([]);
+  const [typing, setTyping] = useState<Record<string, { peer: LivePeer; until: number }>>({});
   const now = useNow();
 
   useEffect(() => {
     if (!roomId) return;
     const timers = new Map<string, ReturnType<typeof setTimeout>>();
-    const joined = joinRoomChannel(roomId, {
+    const joined = joinRoomChannel(slug, {
       onChange: (table) => {
         for (const queryKey of staleKeys(slug, table)) {
           const id = queryKey.join("/");
@@ -67,16 +66,17 @@ export function useRoomChannel(slug: string, roomId: string | undefined, me: Pla
     };
   }, [queryClient, slug, roomId]);
 
-  // Shown as here once joined, under the name in use; the channel tracks again on reconnect.
+  // Shown as here once joined, under the name in use — the server reads it again on a rename; the
+  // channel shows them again on reconnect.
   const myId = me?.userId;
   const myName = me?.name;
   useEffect(() => {
-    channel.current?.track(myId && myName ? { userId: myId, name: myName } : null);
+    channel.current?.track(Boolean(myId && myName));
   }, [myId, myName, roomId]);
 
   const sendTyping = useCallback(
     (isTyping: boolean) => {
-      if (me) channel.current?.sendTyping({ userId: me.userId, name: me.name }, isTyping);
+      if (me) channel.current?.sendTyping(isTyping);
     },
     [me],
   );

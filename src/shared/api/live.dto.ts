@@ -53,6 +53,9 @@ export const LiveEventSchema = z.discriminatedUnion("type", [
 
 export type LiveEvent = z.infer<typeof LiveEventSchema>;
 
+/** The heartbeat's event name: an empty event, so a screen can tell a quiet stream from a dead one. */
+export const LIVE_PING = "ping";
+
 export const LIVE_SIGNALS = { here: "here", typing: "typing", emoji: "emoji" } as const;
 
 export const LiveSignalInputSchema = z.discriminatedUnion("kind", [

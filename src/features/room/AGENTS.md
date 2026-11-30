@@ -71,7 +71,7 @@ the wall at `/r/[slug]/wall`, the games at `/r/[slug]/games` (`roomSectionPath`;
 | `hooks/useFinale.ts` | Whether the finale is showing: by itself once per exit on each browser, once the visitor is in (`utils/finaleSeen.ts`, in `STORAGE_KEYS.finaleSeen`); `replay`, `close`. |
 | `hooks/useHostExit.ts` | The host's "I left the group" from the room — for the browser holding the admin token once the hour is set; warns first if early. Null for anyone else. |
 | `hooks/useMarkExit.ts` | The exit action (`markExit`, the shared admin action with this browser's token). Invalidates the room. |
-| `hooks/useRoomChannel.ts` | The room's live channel: a wall change invalidates `room.wall`, any other `room.snapshot` (settled over 150ms); presence (`online`), `typers` (4s unless renewed), `sendTyping`, `sendEmoji` (here and everywhere), `rain` (here only), `onRain`. Presence and broadcasts are held here, the moment only (docs/DECISIONS.md #8). |
+| `hooks/useRoomChannel.ts` | The room's live stream (`joinRoomChannel`): a wall change invalidates `room.wall`, any other `room.snapshot` (settled over 150ms); presence (`online`), `typers` (4s unless renewed), `sendTyping`, `sendEmoji` (here and everywhere), `rain` (here only), `onRain`. Presence and broadcasts are held here, the moment only (docs/DECISIONS.md #8). |
 | `hooks/useDoorAtTheHour.ts` | As the chosen hour arrives on an open screen: 🚪 rains there and the phone buzzes. Each screen has the clock, so nothing is sent. |
 | `hooks/useSeenStories.ts` | The groups this browser has watched to the end (`utils/storiesSeen.ts`, in `STORAGE_KEYS.storiesSeen`). |
 | `content/stories.const.ts` | `THEME_STORY_GROUPS` — per room theme, the groups it shows (its own first: fired, quit or drama; then WhatsApp and group life), each with its id, emoji, colour token and fact keys; `STORY_MS`, `LONG_PRESS_MS`. |
@@ -116,8 +116,8 @@ votes are anything with a `slotMs`, so it no longer reads this feature's `Vote`.
 - Joining, login codes, voting, the heatmap, the countdown, the wall, presence, typing,
   reactions, the emoji rain, the stories, and the host's exit from inside the room; next the
   finale and the calendar export.
-- The room's Realtime subscription, which invalidates query keys and nothing else
-  (docs/DECISIONS.md #2).
+- The room's live stream (`shared/api/live.api.ts`), whose table changes invalidate query keys and
+  nothing else (docs/DECISIONS.md #2, #19).
 - Not the games and not the host's controls — `games` and `admin`.
 
 ## Next real work
