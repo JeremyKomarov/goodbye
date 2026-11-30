@@ -3,8 +3,8 @@
 // In UTC, as the app's own pool is (src/server/db/client.ts).
 import { createPool, type Pool, type RowDataPacket } from "mysql2/promise";
 
-/** Whether there is a database to write to: not without MYSQL_HOST, and never in CI. */
-export const hasDatabase = () => Boolean(process.env.MYSQL_HOST) && !process.env.E2E_NO_DATABASE;
+/** Whether there is a database to write to: not without MYSQL_HOST. CI has its own. */
+export const hasDatabase = () => Boolean(process.env.MYSQL_HOST);
 
 let pool: Pool | undefined;
 

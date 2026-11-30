@@ -87,18 +87,32 @@ jobs:
           console.log(r.numPassedTests + ' passed, ' + skipped + ' skipped');
           if (!r.numTotalTests || skipped) process.exit(1);"
 
-  # The end-to-end run (playwright.config.ts), against the dev server. CI has no database, so
-  # nothing is written: the room's run and the database read skip (`E2E_NO_DATABASE`), and the
-  # MYSQL_* values are placeholders only so the server boots.
+  # The end-to-end run (playwright.config.ts) against `next start` on a production build, as
+  # Hostinger runs it, with a MariaDB of its own: the specs that write make throwaway rooms there,
+  # and fail rather than skip if it is missing (e2e/rooms.ts). `/dev/error` exists only on the dev
+  # server, so error.spec.ts skips on the build and runs once more on the dev server at the end.
   e2e:
     runs-on: ubuntu-latest
+    services:
+      db:
+        image: mariadb:11.4
+        env:
+          MARIADB_ROOT_PASSWORD: goodbye-root
+          MARIADB_DATABASE: goodbye
+          MARIADB_USER: goodbye
+          MARIADB_PASSWORD: goodbye
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd "healthcheck.sh --connect --innodb_initialized"
+          --health-interval 2s --health-timeout 5s --health-retries 30
     env:
       NEXT_PUBLIC_SITE_URL: http://localhost:3000
-      MYSQL_HOST: ci-has-no-database
+      MYSQL_HOST: 127.0.0.1
+      MYSQL_PORT: "3306"
       MYSQL_DATABASE: goodbye
       MYSQL_USER: goodbye
-      MYSQL_PASSWORD: ci-has-no-database
-      E2E_NO_DATABASE: "1"
+      MYSQL_PASSWORD: goodbye
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -107,4 +121,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium
+      - run: npm run build
       - run: npm run e2e
+        env:
+          E2E_SERVER: start
+      - run: npm run e2e -- e2e/error.spec.ts

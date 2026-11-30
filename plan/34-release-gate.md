@@ -16,8 +16,8 @@ thing, or `npm run guard` fails: `in progress` means exactly one `[~]`, and a `[
 - [x] ~~34.1 — pin Node to the version Hostinger runs: `engines` in `package.json`, an `.nvmrc`, and every CI job reading it (S)~~
 - [x] ~~34.2 — a CI job that runs `npm run build`, so a page that only fails in a production build (no static shell, a webpack-only error) turns the push red (S)~~
 - [x] ~~34.3 — a CI job that runs `npm run test:db` against a MariaDB or MySQL service at the version Hostinger's reports (`SELECT VERSION()` on the live database) (M)~~
-- [~] 34.4 — CI's e2e against `next start` on that build and the same database service, so the room, admin and games specs run there instead of skipping; `E2E_NO_DATABASE` goes (M)
-- [ ] 34.5 — choose how a green commit is released, record it in `docs/DECISIONS.md`, and point hPanel's deploy at it (M)
+- [x] ~~34.4 — CI's e2e against `next start` on that build and the same database service, so the room, admin and games specs run there instead of skipping; `E2E_NO_DATABASE` goes (M)~~
+- [~] 34.5 — choose how a green commit is released, record it in `docs/DECISIONS.md`, and point hPanel's deploy at it (M)
 - [ ] 34.6 — `.github/dependabot.yml` for npm and Actions: weekly, minor and patch grouped, each held to the same jobs (S)
 
 ## Done when
@@ -46,3 +46,8 @@ still on the commit before it.
   (`code.charCodeAt is not a function`), on Node 22 and 26 alike. The sweep now asks
   `information_schema` instead. `test:db` loads `.env.local` only if it exists, and the job fails
   unless all 72 tests ran, none skipped — checked both ways locally.
+- 34.4: `E2E_SERVER=start` runs Playwright against `next start`; the job builds first. With a
+  MariaDB service, the specs that write run in CI, and `skipWithoutDatabase` throws there rather
+  than skip. `/dev/error` is a 404 on a build, so `error.spec.ts` skips there and runs once more on
+  the dev server. Rehearsed locally on a fresh `mariadb:11.4` with `CI=1`: 40 passed on the build
+  (the 4 skipped are `error.spec.ts`), then 4 passed on the dev server; no test room left.

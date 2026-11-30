@@ -14,8 +14,13 @@ const SESSION_COOKIE = "goodbye_session";
 
 export { rows, run };
 
-/** Skips the spec without a database (MYSQL_* in `.env.local`), and in CI, which has none. */
+/**
+ * Skips the spec without a database (MYSQL_* in `.env.local`). CI has one of its own, so there a
+ * missing database fails the run instead of skipping the specs that write.
+ */
 export function skipWithoutDatabase() {
+  if (process.env.CI && !hasDatabase())
+    throw new Error("CI runs the specs that write against its own database, and MYSQL_HOST is unset.");
   test.skip(!hasDatabase(), "needs MYSQL_* in .env.local, as `npm run test:db` does");
 }
 
