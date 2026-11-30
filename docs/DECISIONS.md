@@ -281,3 +281,24 @@ tests unable to sign in.
 
 > Don't add a captcha back without a second Supabase project to test against. Tests make their
 > sessions with the secret key (`server/db/test-sessions.ts`), not by signing in.
+
+## 18. `next build` runs webpack
+
+**Locked 2026-11-30.**
+
+The app also deploys to Hostinger. There, `next build` on Turbopack sat at "Creating an optimized
+production build ..." until Hostinger's 15-minute build limit killed it, with no error. Turbopack
+runs webpack-style loaders (Sass, PostCSS) in Node child processes it reaches over a local port,
+and Hostinger's build servers block local ports. The same hang reproduces anywhere with loopback
+TCP connections dropped; with webpack, the build passes.
+
+Turbopack's `turbopackPluginRuntimeStrategy: "workerThreads"` avoids the port too, and was turned
+down: Next silently falls back to child processes on Node 24.13.1 and newer, so moving Hostinger
+to Node 24 would bring the hang back. Hostinger's own guide also requires webpack for Next.js
+16.3.3 and newer, whose native compiler needs glibc 2.30; on an older build server, webpack runs on
+the WASM compiler, which Turbopack can't.
+
+`next dev` stays on Turbopack. Only the production build changed.
+
+> Don't drop `--webpack` from `build` without building in a Linux container whose loopback TCP
+> connections are dropped (`iptables -A OUTPUT -o lo -p tcp --syn -j DROP`, with `NET_ADMIN`).
