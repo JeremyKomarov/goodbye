@@ -32,3 +32,10 @@ supabase src` finds nothing.
   wait for a hydrated page: an Enter before hydration was lost, 1 in 5 on a busy dev server.
 - `next build` (webpack) passes; under `next start` the stream is sent uncompressed to a client
   that asks for gzip, and a join's change arrives at once.
+- 33.4: live on Hostinger once hPanel's `MYSQL_HOST` was `localhost` and the password had no `#`
+  (it read `Access denied … @'2a02:4780:…'` before). Two players and the host's page see joins,
+  votes, typing, goodbyes and the rain at once. A closed tab leaves "here now" within 17s, at the
+  next heartbeat, where it is at once locally: the CDN passes the close on only when a write fails.
+- The address check failed as feared: the CDN keeps the client's `x-forwarded-for` first, so a
+  made-up entry dodged the budgets. `callerIp` reads `x-real-ip`, else the last entry (#22).
+

@@ -357,7 +357,8 @@ reference; a JWT, which can't be ended by "not you?" or a new code.
 
 ## 21. A write route is rate-limited in MySQL, by one statement
 
-**Locked 2026-11-30.** Supersedes #15.
+**Locked 2026-11-30.** Supersedes #15. *Which address keys a budget is superseded by #22: on
+Hostinger the first `x-forwarded-for` entry is the client's own.*
 
 The budgets are #15's, counted in `rate_limits` (a key, a fixed window's start, a count) by one
 `INSERT … ON DUPLICATE KEY UPDATE hits = LAST_INSERT_ID(hits + 1)`: the count is taken and read
@@ -373,4 +374,23 @@ its own (plan 33.4).
 
 > Rate-limit a write route through `requireWithinLimit`. Don't add a second store, keep a count
 > in memory, or let a failed limiter pass the write.
+
+## 22. A caller's address is the one Hostinger's CDN saw: `x-real-ip`, or the last forwarded entry
+
+**Locked 2026-11-30.** Supersedes how #21 reads an address.
+
+Hostinger's CDN (`server: hcdn`) keeps whatever `x-forwarded-for` the client sent and appends the
+address that connected to it, and sets `x-real-ip` to that address (Hostinger's support article
+"Hostinger CDN: Visitor IP addresses in logs and analytics"). Checked on the live site: thirty
+failed sign-ins under one made-up first entry spent that entry's budget, and a fresh made-up entry
+was let straight through, so the budgets by address (new rooms, new browsers, sign-in by code)
+were the client's to dodge. `callerIp` now reads `x-real-ip`, then the last entry. Next only fills
+the header in when it is missing, and never appends to it.
+
+Turned down: Express-style "trust every proxy", which is the first entry again. If Cloudflare or
+another proxy is ever put in front of Hostinger's CDN, both headers carry that proxy's address and
+every visitor shares one budget: read its client-address header there instead.
+
+> Key a budget by address through `callerIp` alone. Never read the first `x-forwarded-for` entry:
+> it is whatever the client wrote.
 

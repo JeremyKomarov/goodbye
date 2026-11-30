@@ -32,10 +32,15 @@ export const RATE_BUDGETS = {
   signInAsUser: { name: "sign-in-user", windowSeconds: 15 * MINUTE, max: 10 },
 } as const satisfies Record<string, RateBudget>;
 
-/** The caller's IP as the host's proxy saw it: the first entry of `x-forwarded-for`. */
+/**
+ * The caller's IP as Hostinger's CDN saw it: `x-real-ip`, which it sets, or else the entry it
+ * appends last to `x-forwarded-for`. The entries before it are whatever the client sent, and the
+ * client's to choose (docs/DECISIONS.md #22). Next only fills the header in when it is missing.
+ */
 export function callerIp(request: Request): string {
-  const forwarded = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
-  return forwarded || request.headers.get("x-real-ip") || "unknown";
+  const real = request.headers.get("x-real-ip")?.trim();
+  const forwarded = request.headers.get("x-forwarded-for")?.split(",").at(-1)?.trim();
+  return real || forwarded || "unknown";
 }
 
 /**

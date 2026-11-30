@@ -9,12 +9,17 @@ const budget = { name: "wall", windowSeconds: 60, max: 5 };
 const request = (headers: Record<string, string>) => new Request("http://test", { headers });
 
 describe("callerIp", () => {
-  it("reads the first entry of x-forwarded-for", () => {
-    expect(callerIp(request({ "x-forwarded-for": "1.2.3.4, 10.0.0.1" }))).toBe("1.2.3.4");
+  it("reads x-real-ip, which the CDN sets, over anything the client put in x-forwarded-for", () => {
+    const sent = { "x-forwarded-for": "made-up, 1.2.3.4", "x-real-ip": "1.2.3.4" };
+    expect(callerIp(request(sent))).toBe("1.2.3.4");
   });
 
-  it("falls back to x-real-ip, then to one shared key", () => {
-    expect(callerIp(request({ "x-real-ip": "5.6.7.8" }))).toBe("5.6.7.8");
+  it("falls back to the entry appended last, never one the client wrote before it", () => {
+    expect(callerIp(request({ "x-forwarded-for": "made-up, 1.2.3.4" }))).toBe("1.2.3.4");
+    expect(callerIp(request({ "x-forwarded-for": "5.6.7.8" }))).toBe("5.6.7.8");
+  });
+
+  it("falls back to one shared key", () => {
     expect(callerIp(request({}))).toBe("unknown");
   });
 });
