@@ -13,8 +13,8 @@ thing, or `npm run guard` fails: `in progress` means exactly one `[~]`, and a `[
 `in progress` (`05 §2`).
 
 - [x] ~~33.1 — remove `@supabase/supabase-js`, `core/supabase/`, `supabase/migrations/`, its env values and CSP origins; the `MYSQL_*` values in `env.server.ts` (M)~~
-- [~] 33.2 — old rooms, users, sessions and rate-limit windows are cleaned up on a timer (M)
-- [ ] 33.3 — decisions that supersede #2 and #15, the `AGENTS.md` indexes, `.env.example` and the Hosting row (S)
+- [x] ~~33.2 — old rooms, users, sessions and rate-limit windows are cleaned up on a timer (M)~~
+- [~] 33.3 — decisions that supersede #2 and #15, the `AGENTS.md` indexes, `.env.example` and the Hosting row (S)
 - [ ] 33.4 — deploy to Hostinger with the `MYSQL_*` values set, and check a live room at 360px and 1280px (S)
 
 ## Done when
