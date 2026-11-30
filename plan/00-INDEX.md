@@ -35,12 +35,12 @@ The table of contents. **Status only — never content.** Every detail lives in 
 | 27 | A new login code never strands a browser | done | [27-login-code-resign.md](27-login-code-resign.md) |
 | 28 | A script can't flood a room, or the database | done | [28-abuse-hardening.md](28-abuse-hardening.md) |
 | 29 | No captcha, and tests that don't spend anonymous sign-ins | done | [29-sign-in-captcha.md](29-sign-in-captcha.md) |
-| 30 | MySQL holds the data | in progress | [30-mysql-data.md](30-mysql-data.md) |
-| 31 | The app's own session replaces Supabase Auth | not started | [31-own-sessions.md](31-own-sessions.md) |
+| 30 | MySQL holds the data | done | [30-mysql-data.md](30-mysql-data.md) |
+| 31 | The app's own session replaces Supabase Auth | in progress | [31-own-sessions.md](31-own-sessions.md) |
 | 32 | Live updates over server-sent events | not started | [32-live-over-sse.md](32-live-over-sse.md) |
 | 33 | Supabase is gone, Hostinger is the only host | not started | [33-hostinger-only.md](33-hostinger-only.md) |
 
-**Now:** 30 · **Next:** 31
+**Now:** 31 · **Next:** 32
 
 The step inside that phase, and how it is going, live in [`NOW.md`](NOW.md) — this line stays
 phase-level. `guard` fails if the two disagree.
