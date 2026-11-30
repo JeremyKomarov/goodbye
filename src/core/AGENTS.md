@@ -10,7 +10,7 @@ while it runs. The rule: `node .agents/cli.mjs rule 01 3`.
 | `config/features.strings.ts` | Each feature's label and blurb (`.en.ts` beside it). | The `features` namespace. |
 | `constants/routes.const.ts` | `ROUTES`, derived from `FEATURES`; `roomPath(key, slug)` fills a room route; `roomSectionPath(slug, ROOM_SECTIONS.wall)` a section of the room; `ADMIN_TOKEN_PARAM` names the admin link's hash. | Never restate a route; never build `/r/${slug}` by hand. |
 | `config/env.ts` | Validated public environment: Supabase URL and publishable key, site URL, `useMocks`. Throws at boot on a missing value or mocks in production. | The only file that may read a `NEXT_PUBLIC_*` variable — ESLint enforces it. |
-| `config/env.server.ts` | `serverEnv.supabaseSecretKey`. `server-only`. | Read by `server/db/` alone. |
+| `config/env.server.ts` | `serverEnv.supabaseSecretKey`; `serverEnv.mysql` — `MYSQL_HOST`, `MYSQL_PORT` (3306), `MYSQL_DATABASE`, `MYSQL_USER`, `MYSQL_PASSWORD`, as hPanel shows them. `server-only`. | Read by `server/db/` alone. |
 | `constants/api-endpoints.const.ts` | `API_ENDPOINTS` — every Route Handler URL; `ADMIN_TOKEN_HEADER`, the header the host's token travels in; `PREVIEW_SIZE`, a link preview's image size. | Never a URL literal at a call site. |
 | `constants/games.const.ts` | `GAME_IDS`, `GameId`, `GAME_ORDER` (the hub's), `SCORE_RANGES` (the database's check), `LOWER_WINS` (Runaway is timed). | Any schema, type or branch on a game. |
 | `constants/room.const.ts` | `HOST_GENDERS`, `LEAVE_REASONS`, `ROOM_STATUSES`, `REACTION_EMOJIS` and their unions — the database's values; `MIN_OPEN_MS`, how long voting stays open at the least. | Any schema, type or branch on a room's gender, reason or status, in a feature or on the server. |

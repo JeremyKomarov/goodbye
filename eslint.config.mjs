@@ -90,7 +90,16 @@ const NO_SUPABASE = {
     "browser's session and Realtime) only. Read and write through a Route Handler and a hook.",
 };
 
-const BASE = [RELATIVE_PARENT, NO_SCSS_MODULE, NO_DB_CLIENT, NO_ICON_LIBRARY, NO_SUPABASE];
+// The MySQL driver is server/db/'s alone, as its client is (01-STRUCTURE.md §8): anywhere else,
+// a direct query skips the repo that checks what the caller may do.
+const NO_MYSQL = {
+  group: ["mysql2", "mysql2/*"],
+  message:
+    "01-STRUCTURE.md §8: mysql2 is imported in server/db/ only. Import a named async function " +
+    "from a *.repo.ts instead.",
+};
+
+const BASE = [RELATIVE_PARENT, NO_SCSS_MODULE, NO_DB_CLIENT, NO_ICON_LIBRARY, NO_SUPABASE, NO_MYSQL];
 
 // A zone, and the same zone for the class maps inside it. A *.classes.ts is the one file allowed
 // to import its stylesheet (02-COMPONENTS.md §2), and nothing else about its layer changes. One

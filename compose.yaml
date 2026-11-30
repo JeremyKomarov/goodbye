@@ -1,0 +1,22 @@
+# A local MariaDB for `npm run dev` and `npm run test:db`, in place of Hostinger's: `npm run db:up`.
+# Point .env.local's MYSQL_* values at it (.env.example). The app makes its own tables on its first
+# query (src/server/db/client.ts).
+services:
+  db:
+    image: mariadb:11.4
+    environment:
+      MARIADB_ROOT_PASSWORD: goodbye-root
+      MARIADB_DATABASE: goodbye
+      MARIADB_USER: goodbye
+      MARIADB_PASSWORD: goodbye
+    ports:
+      - "3307:3306"
+    volumes:
+      - goodbye-db:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+volumes:
+  goodbye-db:
