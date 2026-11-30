@@ -19,7 +19,7 @@ const HOUR = 3600;
 /** Each write route's budget. Opening a room and starting a session are by IP; the rest by session. */
 export const RATE_BUDGETS = {
   createRoom: { name: "create-room", windowSeconds: HOUR, max: 5 },
-  // As many new browsers an hour as Supabase allowed anonymous sign-ins from one address.
+  // New browsers from one address, as many an hour as the original's anonymous sign-ins allowed.
   session: { name: "session", windowSeconds: HOUR, max: 30 },
   wallPost: { name: "wall-post", windowSeconds: 10 * MINUTE, max: 30 },
   reaction: { name: "reaction", windowSeconds: MINUTE, max: 60 },

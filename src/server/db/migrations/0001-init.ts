@@ -1,7 +1,7 @@
 import "server-only";
 
 
-// The whole schema, as Postgres left it after its nine migrations (supabase/migrations/), in MySQL.
+// The whole schema, as Postgres left it after the original app's nine migrations, in MySQL.
 // Written for MySQL 8 and MariaDB 10.11 alike: no RETURNING, no `AS new` upserts, no named time
 // zones. Every time is DATETIME(3) in UTC — the connection's time zone is pinned to +00:00
 // (client.ts) — and every time-zone rule lives in TypeScript (shared/utils/slots.ts).

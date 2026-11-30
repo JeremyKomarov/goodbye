@@ -6,8 +6,8 @@ vi.mock("server-only", () => ({}));
 const enabled = Boolean(process.env.MYSQL_HOST);
 const DAY_MS = 86_400_000;
 
-// A player's session, made with the secret key rather than spending an anonymous sign-in
-// (server/db/test-sessions.ts).
+// A player's session, made straight in the database rather than spending the per-IP budget for new
+// users (server/auth/test-sessions.ts).
 const newPlayer = async () => (await import("@/server/auth/test-sessions")).testSession();
 
 const call = (url: string, method: string, cookie: string, body?: unknown) =>
@@ -69,7 +69,7 @@ describe.skipIf(!enabled)("the wall against MySQL", { timeout: 20_000 }, () => {
     expect(await again.json()).toEqual({ error: { code: "too_fast" } });
   });
 
-  // 31 requests in a row, each checked with Supabase Auth: longer than the suite's 20 seconds.
+  // 31 requests in a row, each with its session and budget read: longer than the suite's 20 seconds.
   it("refuses a 31st post within ten minutes, before reading the body", { timeout: 60_000 }, async () => {
     const { POST } = await import("./route");
     const { RATE_BUDGETS } = await import("@/server/api/rate-limit.server");

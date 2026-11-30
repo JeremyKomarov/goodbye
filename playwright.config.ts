@@ -3,8 +3,8 @@
 // `npm run e2e` starts the dev server unless one is already on port 3000.
 import { defineConfig, devices } from "@playwright/test";
 
-// The room's run writes a throwaway room and deletes it with the secret key, as `npm run test:db`
-// does; without the file it skips.
+// The room's run writes a throwaway room to the MYSQL_* database and deletes it, as
+// `npm run test:db` does; without the file it skips.
 try {
   process.loadEnvFile(".env.local");
 } catch {}

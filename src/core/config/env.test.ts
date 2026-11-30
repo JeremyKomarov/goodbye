@@ -1,14 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-const VALID = {
-  supabaseUrl: "https://example.supabase.co",
-  supabasePublishableKey: "sb_publishable_x",
-  siteUrl: "https://goodbye.example/",
-};
+const VALID = { siteUrl: "https://goodbye.example/" };
 
 describe("parsePublicEnv", async () => {
-  vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", VALID.supabaseUrl);
-  vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", VALID.supabasePublishableKey);
   vi.stubEnv("NEXT_PUBLIC_SITE_URL", VALID.siteUrl);
   const { parsePublicEnv } = await import("./env");
 
@@ -21,7 +15,7 @@ describe("parsePublicEnv", async () => {
   });
 
   it("fails loudly on a missing key", () => {
-    expect(() => parsePublicEnv({ ...VALID, supabaseUrl: undefined })).toThrow();
+    expect(() => parsePublicEnv({ ...VALID, siteUrl: undefined })).toThrow();
   });
 
   it("refuses mocks in production", () => {

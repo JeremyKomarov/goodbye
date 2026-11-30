@@ -1,4 +1,4 @@
-// The room's games. The ids are the database's (supabase/migrations/…_picture_game_and_ties.sql):
+// The room's games. The ids are the database's (server/db/migrations/0001-init.ts, `scores`):
 // its check rejects any other game, and any score outside the game's range.
 
 export const GAME_IDS = {

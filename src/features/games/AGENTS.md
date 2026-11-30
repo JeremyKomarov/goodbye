@@ -12,7 +12,7 @@ the room inside its `(room)` layout; they read the room through `useRoomFrame` (
 | Endpoint | Status | Source |
 |---|---|---|
 | `API_ENDPOINTS.rooms.scores` (GET) | Live, no session needed. `RecordsDto`: each player's best per game, under their player name, unordered. Read through the shared `useRecords`. | `app/api/rooms/[slug]/scores/route.ts` |
-| `API_ENDPOINTS.rooms.scores` (POST) | Live, bearer. `SubmitScoreInputSchema` — `invalid_input` on `score` outside the game's range; `forbidden` for a non-player; `games_closed` once the host has left. 204. Twenty a minute, `rate_limited`, read out on the result card. | `app/api/rooms/[slug]/scores/route.ts` |
+| `API_ENDPOINTS.rooms.scores` (POST) | Live, the session cookie. `SubmitScoreInputSchema` — `invalid_input` on `score` outside the game's range; `forbidden` for a non-player; `games_closed` once the host has left. 204. Twenty a minute, `rate_limited`, read out on the result card. | `app/api/rooms/[slug]/scores/route.ts` |
 
 ## Inventory
 
@@ -40,7 +40,7 @@ the room inside its `(room)` layout; they read the room through `useRoomFrame` (
 | `content/content.test.ts` | The pictures agree with their words and files: each thing's shown name is a right guess in both languages, each icon is on disk. |
 | `hooks/useCatchRound.ts` | One round of Catch in a ref, drawn once a frame: `isPlaying`, `frame` (notices, score, time left), `popups`, `start`, `pop`. |
 | `hooks/useSubmitScore.ts` | Sends a finished round's score; invalidates the records. |
-| `api/scores.api.ts` | `submitScore` — the shared `SubmitScoreInputSchema`, the session's bearer. |
+| `api/scores.api.ts` | `submitScore` — the shared `SubmitScoreInputSchema`; the browser sends the session cookie. |
 | `types/games.types.ts` | `GameProps` — `onFinish(score)`, all a game is given. |
 
 ## What moved to `shared/`

@@ -12,8 +12,8 @@ against its MySQL.
 thing, or `npm run guard` fails: `in progress` means exactly one `[~]`, and a `[~]` means
 `in progress` (`05 §2`).
 
-- [~] 33.1 — remove `@supabase/supabase-js`, `core/supabase/`, `supabase/migrations/`, its env values and CSP origins; the `MYSQL_*` values in `env.server.ts` (M)
-- [ ] 33.2 — e2e and the sweep write through MySQL; old rooms, users, sessions and rate-limit windows are cleaned up on a timer (M)
+- [x] ~~33.1 — remove `@supabase/supabase-js`, `core/supabase/`, `supabase/migrations/`, its env values and CSP origins; the `MYSQL_*` values in `env.server.ts` (M)~~
+- [~] 33.2 — old rooms, users, sessions and rate-limit windows are cleaned up on a timer (M)
 - [ ] 33.3 — decisions that supersede #2 and #15, the `AGENTS.md` indexes, `.env.example` and the Hosting row (S)
 - [ ] 33.4 — deploy to Hostinger with the `MYSQL_*` values set, and check a live room at 360px and 1280px (S)
 
@@ -22,3 +22,13 @@ The Hostinger site makes a room, two phones join it and see each other live, and
 supabase src` finds nothing.
 
 ## Notes
+- `callerIp` keys the per-address budgets (new rooms, new browsers, sign-in) on the first
+  `x-forwarded-for` entry, which decision #15 took from Vercel, whose proxy overwrites the header.
+  If Hostinger's proxy appends to what the client sent instead, the first entry is the client's
+  to choose. 33.4 checks which header Hostinger sets, with a request that sends its own.
+- 33.1 took e2e and the sweep to MySQL too (`e2e/database.ts`): with the package gone they could
+  not load. `npm run e2e` against MariaDB 11.4: 44 passed. Each spec browser now has an address of
+  its own (`ownAddress`), since the new-browser budget is per address. The keyboard-started games
+  wait for a hydrated page: an Enter before hydration was lost, 1 in 5 on a busy dev server.
+- `next build` (webpack) passes; under `next start` the stream is sent uncompressed to a client
+  that asks for gzip, and a join's change arrives at once.

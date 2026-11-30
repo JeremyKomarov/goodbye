@@ -1,5 +1,5 @@
 // The host's page at a phone's and a laptop's size, against a stubbed admin answer: no room is
-// written. The room's live channel still connects (to a room id no one has), and its first change
+// written. The room's live stream is stubbed too, as a stream that says hello and ends; each hello
 // re-reads the stub — which is how the "live" case moves without a reload.
 import { expect, test, type Page } from "./test";
 
@@ -58,9 +58,18 @@ interface Answer {
   messages?: ReturnType<typeof message>[];
 }
 
-/** Answers the admin GET from `answer()`, read afresh on every request; a wrong token is refused. */
+/**
+ * Answers the admin GET from `answer()`, read afresh on every request; a wrong token is refused.
+ * The live stream answers a hello and ends, and the page connects again a few seconds later.
+ */
 async function stubAdmin(page: Page, answer: () => Answer) {
   const requests: string[] = [];
+  await page.route(`**/api/rooms/${SLUG}/live`, (route) =>
+    route.fulfill({
+      headers: { "content-type": "text/event-stream" },
+      body: `data: ${JSON.stringify({ type: "hello", stream: "a-stubbed-stream-for-e2e" })}\n\n`,
+    }),
+  );
   await page.route(`**/api/rooms/${SLUG}/admin**`, async (route) => {
     const request = route.request();
     requests.push(`${request.method()} ${new URL(request.url()).pathname}`);
@@ -126,7 +135,8 @@ test("follows the room without a reload", async ({ page }) => {
   await page.goto(ADMIN);
   await expect(reminder(page)).toContainText("0 of 3 voted");
   voted = ["Dana", "Yossi", "Noa"];
-  // The channel's change on connect re-reads the host's view — the same path a real vote takes.
+  // The stream's hello re-reads the host's view, as a reconnect does — the path a real vote takes
+  // is the same invalidation.
   await expect(reminder(page)).toContainText("Everyone has voted", {
     timeout: 15_000,
   });
@@ -162,7 +172,7 @@ test("refuses a wrong admin link", async ({ page }) => {
 });
 
 test("an unknown room's link says so", async ({ page }) => {
-  // A real read, and nothing written: no room has this slug. CI has no secret key to read with.
+  // A real read, and nothing written: no room has this slug. CI has no database to read.
   test.skip(Boolean(process.env.E2E_NO_DATABASE), "reads the database");
   await page.goto("/r/e2enoroom");
   await expect(page.getByText("This link doesn't work anymore")).toBeVisible();

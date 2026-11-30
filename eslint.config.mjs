@@ -80,16 +80,6 @@ const NO_ICON_LIBRARY = {
     "matching.",
 };
 
-// The project's own zone (docs/DECISIONS.md #2): the browser keeps Supabase for its anonymous
-// session and Realtime, in core/supabase/; every read and write is server/db/'s. Anywhere else,
-// importing the SDK is how a component ends up querying a table directly again.
-const NO_SUPABASE = {
-  group: ["@supabase/supabase-js", "@supabase/supabase-js/*", "@supabase/*"],
-  message:
-    "docs/DECISIONS.md #2: Supabase is imported in server/db/ (data) and core/supabase/ (the " +
-    "browser's session and Realtime) only. Read and write through a Route Handler and a hook.",
-};
-
 // The MySQL driver is server/db/'s alone, as its client is (01-STRUCTURE.md §8): anywhere else,
 // a direct query skips the repo that checks what the caller may do.
 const NO_MYSQL = {
@@ -99,7 +89,7 @@ const NO_MYSQL = {
     "from a *.repo.ts instead.",
 };
 
-const BASE = [RELATIVE_PARENT, NO_SCSS_MODULE, NO_DB_CLIENT, NO_ICON_LIBRARY, NO_SUPABASE, NO_MYSQL];
+const BASE = [RELATIVE_PARENT, NO_SCSS_MODULE, NO_DB_CLIENT, NO_ICON_LIBRARY, NO_MYSQL];
 
 // A zone, and the same zone for the class maps inside it. A *.classes.ts is the one file allowed
 // to import its stylesheet (02-COMPONENTS.md §2), and nothing else about its layer changes. One
@@ -179,18 +169,14 @@ export default [
   // server/db/ is where the client lives, so it is the one place that may import one.
   ...restrict(["src/server/db/**"], [RELATIVE_PARENT]),
 
-  // core/supabase/ is the browser's half of Supabase: everything core/ may not do still applies.
-  ...restrict(["src/core/supabase/**"],
-    [RELATIVE_PARENT, NO_SCSS_MODULE, NO_DB_CLIENT, NO_ICON_LIBRARY, NO_FEATURES, NO_SERVER]),
-
   // shared/components/Icon/ is where lucide-react is imported, so it is the one place exempt from
   // NO_ICON_LIBRARY — every other restriction on a shared/ file still applies (02-COMPONENTS.md §6a).
   ...restrict(["src/shared/components/Icon/**"],
-    [RELATIVE_PARENT, NO_SCSS_MODULE, NO_DB_CLIENT, NO_SUPABASE, NO_FEATURES, NO_SERVER]),
+    [RELATIVE_PARENT, NO_SCSS_MODULE, NO_DB_CLIENT, NO_MYSQL, NO_FEATURES, NO_SERVER]),
 
   // -- the end-to-end run sits outside the app ---------------------------------
   // e2e/ drives the app from a browser, so it imports none of src/. The room's run makes and
-  // deletes a throwaway room with the secret key, as the *.db.test.ts files do (server/db/AGENTS.md).
+  // deletes a throwaway room through mysql2 (e2e/database.ts), as the *.db.test.ts files do.
   ...restrict(["e2e/**"],
     [RELATIVE_PARENT, NO_SCSS_MODULE, NO_DB_CLIENT, NO_ICON_LIBRARY, NO_FEATURES, NO_SERVER]),
   {
@@ -203,8 +189,8 @@ export default [
     files: ["src/core/config/env.ts"],
     rules: { "no-restricted-syntax": "off" },
   },
-  // The CSP names Supabase's origin, and this file is loaded where no environment is set
-  // (`next typegen` in CI), so it can't import env.ts, which throws there (docs/DECISIONS.md #16).
+  // This file is loaded where no environment is set (`next typegen` in CI), so it can't import
+  // env.ts, which throws there (docs/DECISIONS.md #16).
   {
     files: ["next.config.ts"],
     rules: { "no-restricted-syntax": "off" },

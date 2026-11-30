@@ -1,29 +1,25 @@
-// A visitor's way through a real room: in under a name, a vote, and back after a reload; and, in a
-// room the host has left, the goodbyes played back. The room is read on the server, which a
-// browser stub can't reach, so this one writes: throwaway rooms — through the app's own create
-// handler, or straight into the tables for one that has already ended — deleted afterwards with
-// everyone who joined them. Like the
-// `*.db.test.ts` files, it skips without the secret key (`.env.local`, loaded by the config), and
-// in CI, which has none (`E2E_NO_DATABASE`). The making, seating and deleting are `rooms.ts`'s.
+// A visitor's way through a real room: in under a name, a vote, and back after a reload; the same
+// player on a second device with their code, and "not you?" on the first; and, in a room the host
+// has left, the goodbyes played back. The room is read on the server, which a browser stub can't
+// reach, so this one writes: throwaway rooms — through the app's own create handler, or straight
+// into the tables for one that has already ended — deleted afterwards with everyone who joined
+// them. Like the `*.db.test.ts` files, it skips without MYSQL_* (`.env.local`, loaded by the
+// config), and in CI, which has none (`E2E_NO_DATABASE`). The making, seating and deleting are
+// `rooms.ts`'s.
 import { expect, test } from "./test";
-import { STORAGE_KEYS } from "@/core/constants/storage-keys.const";
 import {
-  createRoom, DAY_MS, db, deleteRoom, joinRoom, seatPlayer, skipWithoutDatabase, TEST_GROUP,
+  createRoom, DAY_MS, deleteRoom, joinRoom, newUser, ownAddress, roomId, rows, run, seatPlayer,
+  skipWithoutDatabase, TEST_GROUP,
 } from "./rooms";
 
 skipWithoutDatabase();
 
 async function countVotes(slug: string) {
-  const { data: room } = await db()
-    .from("rooms")
-    .select("id")
-    .eq("slug", slug)
-    .single<{ id: string }>();
-  const { count } = await db()
-    .from("votes")
-    .select("*", { count: "exact", head: true })
-    .eq("room_id", room!.id);
-  return count;
+  const [{ count }] = await rows<{ count: number }>(
+    "SELECT COUNT(*) AS count FROM votes WHERE room_id = ?",
+    [await roomId(slug)],
+  );
+  return Number(count);
 }
 
 test("joins under a name, votes, and is still in after a reload", async ({
@@ -55,45 +51,50 @@ test("joins under a name, votes, and is still in after a reload", async ({
   }
 });
 
-test("signs back in on its next load when a new code signed it out in passing", async ({
+test("comes in on a second device with the code, and \"not you?\" asks for a name again", async ({
   page,
+  browser,
   request,
 }) => {
   const slug = await createRoom(request);
+  const elsewhere = await browser.newContext();
 
   try {
-    const { userId, code } = await seatPlayer(page, slug);
-    await page.goto(`/r/${slug}`);
-    const chip = page.locator("[class*=hour-grid] button[aria-pressed]").first();
-    await expect(chip).toBeEnabled({ timeout: 15_000 });
-    await expect
-      .poll(() => page.evaluate((key) => localStorage.getItem(key), STORAGE_KEYS.loginCode(userId)))
-      .toBe(code);
+    await joinRoom(page, slug, "Dana");
+    // The room makes every player a code as they come in.
+    const code = async () =>
+      (
+        await rows<{ code: string }>(
+          "SELECT c.code FROM login_codes c JOIN players p ON p.user_id = c.user_id WHERE p.room_id = ?",
+          [await roomId(slug)],
+        )
+      )[0]?.code;
+    await expect.poll(code, { timeout: 10_000 }).toBeTruthy();
 
-    // The moment the page was closed in: the server has made a new code, which signed every
-    // session out, and the device has kept it — but never signed back in with it.
-    const fresh = code.split("").reverse().join("");
-    await db().auth.admin.updateUserById(userId, { password: fresh });
-    await db().from("login_codes").update({ code: fresh }).eq("user_id", userId);
-    await page.evaluate(
-      ([key, value]) => localStorage.setItem(key, value),
-      [STORAGE_KEYS.loginCode(userId), fresh] as const,
-    );
+    const second = await elsewhere.newPage();
+    await ownAddress(second);
+    await second.goto(`/r/${slug}`);
+    await second.getByRole("textbox", { name: /what's your name/i }).fill("dana");
+    await second.getByRole("button", { name: /enter the room/i }).click();
+    await second.getByRole("textbox", { name: /code/i }).fill((await code())!.toLowerCase());
+    const signedIn = second.waitForResponse((r) => r.url().endsWith("/api/me/sign-in"));
+    await second.getByRole("button", { name: /come in as/i }).click();
+    expect((await signedIn).status()).toBe(200);
+    await expect(second.getByRole("button", { name: /^hi /i }).first()).toBeVisible();
+    const who = async (p: typeof page) =>
+      (await (await p.request.get("/api/me/session")).json()).user_id as string | null;
+    const danaId = await who(page);
+    expect(danaId).toBeTruthy();
+    expect(await who(second)).toBe(danaId);
 
-    const refused: string[] = [];
-    page.on("response", (r) => {
-      if (r.status() === 401) refused.push(r.url());
-    });
-    await page.reload();
-    await expect(chip).toBeEnabled({ timeout: 15_000 });
-    const voted = page.waitForResponse(
-      (r) => r.url().includes(`/rooms/${slug}/vote`) && r.request().method() === "PUT",
-    );
-    await chip.click();
-    expect((await voted).status()).toBe(204);
-    await expect.poll(() => countVotes(slug), { timeout: 10_000 }).toBe(1);
-    expect(refused).toEqual([]);
+    await page.getByRole("button", { name: /^hi /i }).first().click();
+    page.once("dialog", (dialog) => void dialog.accept());
+    await page.getByRole("button", { name: /use another name/i }).click();
+    await expect(page.getByRole("textbox", { name: /what's your name/i })).toBeVisible();
+    expect(await who(page)).toBeNull();
+    expect(await who(second)).toBe(danaId);
   } finally {
+    await elsewhere.close();
     await deleteRoom(slug);
   }
 });
@@ -101,25 +102,22 @@ test("signs back in on its next load when a new code signed it out in passing", 
 test("plays the goodbyes back once the host has left", async ({ page }) => {
   const day = new Date(Date.now() - DAY_MS).toISOString().slice(0, 10);
   const slug = `e2e${Math.random().toString(36).slice(2, 10)}`;
-  const { data: room, error } = await db()
-    .from("rooms")
-    .insert({
+  const id = crypto.randomUUID();
+  await run(
+    `INSERT INTO rooms (id, slug, host_name, group_name, window_start, window_end, day_start_hour,
+       day_end_hour, voting_closes_at, status, locked_slot, exited_at, locale)
+     VALUES (?, ?, 'e2e', ?, ?, ?, 9, 22, ?, 'exited', ?, ?, 'en')`,
+    [
+      id,
       slug,
-      host_name: "e2e",
-      group_name: TEST_GROUP,
-      window_start: day,
-      window_end: day,
-      day_start_hour: 9,
-      day_end_hour: 22,
-      voting_closes_at: new Date(Date.now() - 2 * DAY_MS).toISOString(),
-      status: "exited",
-      locked_slot: `${day}T09:00:00.000Z`,
-      exited_at: new Date().toISOString(),
-      locale: "en",
-    })
-    .select("id")
-    .single<{ id: string }>();
-  expect(error).toBeNull();
+      TEST_GROUP,
+      day,
+      day,
+      new Date(Date.now() - 2 * DAY_MS),
+      new Date(`${day}T09:00:00.000Z`),
+      new Date(),
+    ],
+  );
 
   try {
     const goodbyes = [
@@ -127,15 +125,19 @@ test("plays the goodbyes back once the host has left", async ({ page }) => {
       ["Yossi", "bye, and thanks for all the memes"],
     ];
     for (const [name, body] of goodbyes) {
-      const userId = crypto.randomUUID();
-      await db().from("players").insert({ room_id: room!.id, user_id: userId, display_name: name });
-      const posted = await db()
-        .from("wall_messages")
-        .insert({ room_id: room!.id, user_id: userId, display_name: name, body });
-      expect(posted.error).toBeNull();
+      const userId = await newUser();
+      await run("INSERT INTO players (room_id, user_id, display_name) VALUES (?, ?, ?)", [
+        id,
+        userId,
+        name,
+      ]);
+      await run(
+        "INSERT INTO wall_messages (room_id, user_id, display_name, body) VALUES (?, ?, ?, ?)",
+        [id, userId, name, body],
+      );
     }
 
-    // Seated, not joined: joining is the test above's, and anonymous sign-ins are scarce.
+    // Seated, not joined: joining is the tests' above.
     await seatPlayer(page, slug);
     await page.goto(`/r/${slug}`);
     // The finale opens by itself once per exit.

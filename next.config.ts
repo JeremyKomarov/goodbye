@@ -4,14 +4,6 @@ import createNextIntlPlugin from "next-intl/plugin";
 const withNextIntl = createNextIntlPlugin("./src/core/i18n/request.ts");
 
 const isDev = process.env.NODE_ENV === "development";
-// Data goes through our Route Handlers, but the browser keeps Supabase's auth and Realtime
-// (docs/DECISIONS.md #2): https for the one, wss for the other. Read here, not through
-// core/config/env.ts, which throws on any missing value: `next typegen` and `lint` load this file
-// with no environment (CI's verify job). The app's own boot still fails loudly without it.
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-const supabase = supabaseUrl ? new URL(supabaseUrl).origin : "";
-const realtime = supabase.replace(/^https:/, "wss:");
-
 // No nonces: Cache Components prerender a static shell, which can't carry one, so inline scripts
 // are allowed and everything else is held to this origin (docs/DECISIONS.md #16).
 const csp = [
@@ -20,7 +12,8 @@ const csp = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
   "font-src 'self'",
-  `connect-src 'self'${supabase && ` ${supabase} ${realtime}`}`,
+  // Every read, write and live stream is this origin's own (docs/DECISIONS.md #19).
+  "connect-src 'self'",
   "frame-src 'none'",
   "object-src 'none'",
   "base-uri 'self'",

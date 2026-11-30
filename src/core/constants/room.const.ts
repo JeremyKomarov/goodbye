@@ -1,5 +1,5 @@
 // The room's enums, shared by the landing wizard, the room screen and the server. The values are
-// the database's (supabase/migrations/…_init.sql): its checks reject anything else.
+// the database's (server/db/migrations/0001-init.ts): its checks reject anything else.
 
 export const HOST_GENDERS = { m: "m", f: "f" } as const;
 export const LEAVE_REASONS = { fired: "fired", quit: "quit", fedUp: "fed_up" } as const;

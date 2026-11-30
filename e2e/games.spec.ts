@@ -70,6 +70,8 @@ test("Runaway: caught, timed and kept", async () => {
 
 test("Runaway: caught from the keyboard, in its own count of presses", async () => {
   await page.goto(`/r/${slug}/games/runaway`);
+  // Only a hydrated page counts who is here: an Enter any sooner is lost on a busy dev server.
+  await expect(page.getByText(/here now/).first()).toBeVisible();
   await page.getByRole("button", { name: "Start" }).focus();
   await page.keyboard.press("Enter");
   // Focus moves to the button it chases; each Enter makes it dodge until it is as small as it
@@ -117,7 +119,9 @@ test("Picture: six pictures skipped and kept", async () => {
 test("Catch: a round played from the keyboard, run out and kept", async () => {
   test.setTimeout(CATCH_MS + 60_000);
   await page.goto(`/r/${slug}/games/catch`);
-  // Started and played from the keyboard: Tab reaches a falling notice, Enter pops it.
+  // Started and played from the keyboard: Tab reaches a falling notice, Enter pops it — once the
+  // page is hydrated, as in the Runaway round.
+  await expect(page.getByText(/here now/).first()).toBeVisible();
   await page.getByRole("button", { name: "Start" }).focus();
   await page.keyboard.press("Enter");
   const sent = scoreSent(page);

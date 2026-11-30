@@ -11,7 +11,7 @@ import { addDaysToDate, hasSlotAfter } from "@/shared/utils/slots";
 const ROUTE = "/api/rooms";
 
 // Opening a room needs no session: anyone may, and the admin token returned is what makes them
-// its host (docs/DECISIONS.md #2). Row-level security still keeps clients from inserting one.
+// its host (docs/DECISIONS.md #2). Only this handler writes a room.
 // Five an hour from one IP (`rate_limited`, docs/DECISIONS.md #15).
 export const POST = handlingApiErrors(ROUTE, async (request: Request) => {
   await requireWithinLimit(RATE_BUDGETS.createRoom, callerIp(request));

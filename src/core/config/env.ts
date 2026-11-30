@@ -3,8 +3,6 @@ import { z } from "zod";
 // The only file that reads a public environment variable (01-STRUCTURE.md §8). Next inlines
 // `process.env.NEXT_PUBLIC_*` only where it is written literally, so each one is named here.
 const PublicEnvSchema = z.object({
-  supabaseUrl: z.url(),
-  supabasePublishableKey: z.string().min(1),
   siteUrl: z.url().transform((url) => url.replace(/\/+$/, "")),
   useMocks: z.enum(["true", "false"]).default("false").transform((flag) => flag === "true"),
 });
@@ -20,8 +18,6 @@ export function parsePublicEnv(source: Record<string, string | undefined>): Publ
 }
 
 export const env = parsePublicEnv({
-  supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL,
-  supabasePublishableKey: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
   siteUrl: process.env.NEXT_PUBLIC_SITE_URL,
   useMocks: process.env.NEXT_PUBLIC_USE_MOCKS || undefined,
 });

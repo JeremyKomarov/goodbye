@@ -1,13 +1,12 @@
 # `server/db/` — the database
 
-Moving from Supabase Postgres to Hostinger MySQL (plan phases 30–33). The MySQL schema is
-`migrations/`, applied by `client.ts` on the first query; the repos still on Supabase read the SQL
-in `supabase/migrations/` until they are ported. Features and handlers import named async functions
-from `*.repo.ts`, never the client (`01 §8`). `npm run db:up` starts a local MariaDB
-(`compose.yaml`) for `npm run dev` and `npm run test:db`.
+MySQL — Hostinger's in production, MySQL 8 and MariaDB 10.11+ alike. The schema is `migrations/`,
+applied by `client.ts` on the first query. Features and handlers import named async functions from
+`*.repo.ts`, never the client (`01 §8`). `npm run db:up` starts a local MariaDB (`compose.yaml`)
+for `npm run dev` and `npm run test:db`.
 
-The database is the hosted project the original app runs on (`docs/DECISIONS.md #1`): the
-migrations are already applied there, and live rooms are in it. A test that writes cleans up.
+What Postgres judged in row-level security and triggers is the repos' to judge now: each rule is a
+condition of the statement that writes. A test that writes cleans up.
 Such a test is named `*.db.test.ts` and skips unless `MYSQL_HOST` is in the environment;
 `npm run test:db` runs them with `.env.local` loaded. `e2e/room.spec.ts` writes the same way:
 a throwaway room, deleted with its users afterwards. Every test room's group ends "— delete me"; one
@@ -15,7 +14,7 @@ an interrupted run left is swept, an hour on, before the next run (`e2e/sweep.ts
 
 | File | What | Rule |
 |---|---|---|
-| `client.ts` | MySQL: `sql()` — the pool, as `rows<T>()` and `run()`; `transaction(work)` — one connection, committed or rolled back; `closeDatabase()` for a test run; `isDuplicateKey`, `isCheckFailure`. The pool opens once the pending `migrations/` have run, under a lock, in UTC. Supabase, until 33.1: `db()` — the secret-key client, made once; it bypasses row-level security. `asUser(token)` — the caller's own client, made per request, under row-level security. | Imported by the `*.repo.ts` files here and nothing else (ESLint), and `mysql2` by nothing outside this folder. Times are passed as `Date`, never as ISO strings, which MariaDB refuses. A write a player makes on Supabase goes through `asUser`, so the policies and triggers still judge it. |
+| `client.ts` | `sql()` — the pool, as `rows<T>()` and `run()`; `transaction(work)` — one connection, committed or rolled back; `closeDatabase()` for a test run; `isDuplicateKey`, `isCheckFailure`. The pool opens once the pending `migrations/` have run, under a lock, in UTC. | Imported by the `*.repo.ts` files here and nothing else (ESLint), and `mysql2` by nothing outside this folder (`e2e/` aside). Times are passed as `Date`, never as ISO strings, which MariaDB refuses. |
 | `migrations/` | `MIGRATIONS` — `{ id, sql }` in order; `0001-init.ts`, the whole schema for MySQL 8 and MariaDB 10.11+. Recorded in `schema_migrations`. | A schema change is a new entry at the end, never an edit to an applied one. |
 | `users.repo.ts` | MySQL. `createUser`, `createSession(userId, tokenHash)`, `userIdForSession(tokenHash)`, `deleteSession(tokenHash)`, `deleteOtherSessions(userId, keepHash)` (a new login code), `deleteUsers(ids)` (cascading to everything they did). | `server/auth/session.ts` and the session, sign-in and login-code handlers. |
 | `wall.repo.ts` | MySQL. `listWallMessages` (the newest `WALL_LIMIT`, oldest first), `listWallReactions`, `countWallMessages`, `findWallMessage`; for the caller, `insertWallMessage(roomId, userId, body)` (under their player name; `too_fast` within 3 seconds of their last), `saveReaction` (`forbidden` unless a player and the room's message), `removeReaction`; the host's `deleteWallMessage`. | The caller's `userId` comes from `requireCaller`, never the body. Each rule is a condition of the `INSERT … SELECT` that writes, so nothing slips between a check and the write. |

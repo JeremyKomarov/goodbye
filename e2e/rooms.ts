@@ -1,32 +1,35 @@
 // The throwaway rooms the specs that write play in: made through the app's own create handler (or
 // straight into the tables), joined as a visitor, and deleted after with everyone who joined.
 // Every one is "e2e — delete me", so `sweep.ts` catches any a killed run leaves behind.
-import { createClient } from "@supabase/supabase-js";
+import { createHash, randomBytes } from "node:crypto";
 import { expect, test, type APIRequestContext, type Page } from "./test";
-import { LOGIN_CODE_ALPHABET, LOGIN_CODE_LENGTH, loginEmail } from "@/core/constants/login.const";
+import { hasDatabase, rows, run } from "./database";
+import { LOGIN_CODE_ALPHABET, LOGIN_CODE_LENGTH } from "@/core/constants/login.const";
 import { STORAGE_KEYS } from "@/core/constants/storage-keys.const";
 
-const SECRET_KEY = process.env.SUPABASE_SECRET_KEY;
-const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
-const PUBLISHABLE_KEY = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 export const DAY_MS = 86_400_000;
 export const TEST_GROUP = "e2e — delete me";
+// The app's session cookie (src/server/auth/session.ts), which a seated player's browser holds.
+const SESSION_COOKIE = "goodbye_session";
 
-/** Skips the spec without the secret key (`.env.local`), and in CI, which has none. */
+export { rows, run };
+
+/** Skips the spec without a database (MYSQL_* in `.env.local`), and in CI, which has none. */
 export function skipWithoutDatabase() {
-  test.skip(
-    !SECRET_KEY || !SUPABASE_URL || Boolean(process.env.E2E_NO_DATABASE),
-    "needs the Supabase secret key, as `npm run test:db` does",
-  );
+  test.skip(!hasDatabase(), "needs MYSQL_* in .env.local, as `npm run test:db` does");
 }
 
-export const db = () =>
-  createClient(SUPABASE_URL!, SECRET_KEY!, { auth: { persistSession: false } });
+/** The room's id, by its slug. */
+export async function roomId(slug: string): Promise<string> {
+  const [room] = await rows<{ id: string }>("SELECT id FROM rooms WHERE slug = ?", [slug]);
+  expect(room).toBeDefined();
+  return room.id;
+}
 
 /** A room open for voting, made as a host would, in English; its slug. */
 export async function createRoom(request: APIRequestContext) {
-  // Its own made-up IP: the dev server keeps a sent `x-forwarded-for` (Vercel replaces it), so
-  // runs within the hour don't spend one room budget (docs/DECISIONS.md #15).
+  // Its own made-up IP: the dev server keeps a sent `x-forwarded-for`, so runs within the hour
+  // don't spend one room budget (docs/DECISIONS.md #15).
   const created = await request.post("/api/rooms", {
     headers: { "x-forwarded-for": `e2e-${crypto.randomUUID()}` },
     data: {
@@ -47,8 +50,17 @@ export async function createRoom(request: APIRequestContext) {
   return ((await created.json()) as { slug: string }).slug;
 }
 
+/**
+ * An address of the page's own, as `createRoom` gives its request: the dev server keeps a sent
+ * `x-forwarded-for`, so the runs of an hour don't spend one budget of new browsers between them.
+ */
+export async function ownAddress(page: Page) {
+  await page.setExtraHTTPHeaders({ "x-forwarded-for": `e2e-${crypto.randomUUID()}` });
+}
+
 /** In through the join gate, under `name`, and waits until the room has saved it. */
 export async function joinRoom(page: Page, slug: string, name = "Dana") {
+  await ownAddress(page);
   await page.goto(`/r/${slug}`);
   await page.getByRole("textbox", { name: /what's your name/i }).fill(name);
   const joined = page.waitForResponse(
@@ -58,66 +70,56 @@ export async function joinRoom(page: Page, slug: string, name = "Dana") {
   expect((await joined).ok()).toBe(true);
 }
 
+/** A user, with nothing else yet; their id. */
+export async function newUser(): Promise<string> {
+  const userId = crypto.randomUUID();
+  await run("INSERT INTO users (id) VALUES (?)", [userId]);
+  return userId;
+}
+
 /**
  * A player already in the room, signed in on `page` before it loads — for a spec about what comes
- * after joining. The join gate itself is `room.spec.ts`'s: an anonymous sign-in is the scarce kind
- * (Supabase allows an address 30 an hour), so this one is a user with a login code, signed in
- * through a one-time link. The code
- * is stored up front: the room makes one for a player who has none, and making one signs out every
- * session — this one too.
+ * after joining; the join gate itself is `room.spec.ts`'s. Straight into the tables: a user, their
+ * seat and their login code, and a session whose cookie the page's browser holds. The code is
+ * kept on the device too, so the room doesn't make one.
  */
 export async function seatPlayer(page: Page, slug: string, name = "Dana") {
-  const { data: room } = await db().from("rooms").select("id").eq("slug", slug).single<{ id: string }>();
+  const userId = await newUser();
+  await run("INSERT INTO players (room_id, user_id, display_name) VALUES (?, ?, ?)", [
+    await roomId(slug),
+    userId,
+    name,
+  ]);
   const code = Array.from(
     crypto.getRandomValues(new Uint32Array(LOGIN_CODE_LENGTH)),
     (n) => LOGIN_CODE_ALPHABET[n % LOGIN_CODE_ALPHABET.length],
   ).join("");
-  const { data: made, error } = await db().auth.admin.createUser({
-    email: loginEmail(crypto.randomUUID()),
-    password: code,
-    email_confirm: true,
-  });
-  expect(error).toBeNull();
-  const userId = made.user!.id;
-  // The address a login code signs in with is the user's own id.
-  await db().auth.admin.updateUserById(userId, { email: loginEmail(userId) });
-  const seated = await db()
-    .from("players")
-    .insert({ room_id: room!.id, user_id: userId, display_name: name });
-  expect(seated.error).toBeNull();
-  const coded = await db().from("login_codes").insert({ user_id: userId, code });
-  expect(coded.error).toBeNull();
+  await run("INSERT INTO login_codes (user_id, code) VALUES (?, ?)", [userId, code]);
 
-  // Through a one-time sign-in link, as the db tests do (src/server/db/test-sessions.ts).
-  const link = await db().auth.admin.generateLink({ type: "magiclink", email: loginEmail(userId) });
-  expect(link.error).toBeNull();
-  const visitor = createClient(SUPABASE_URL!, PUBLISHABLE_KEY!, { auth: { persistSession: false } });
-  const { data: signedIn } = await visitor.auth.verifyOtp({
-    token_hash: link.data.properties!.hashed_token,
-    type: "magiclink",
-  });
-  expect(signedIn.session).not.toBeNull();
-  // On the first page only: after it, the session is the app's to keep and refresh.
+  const token = randomBytes(32).toString("base64url");
+  const tokenHash = createHash("sha256").update(token).digest("hex");
+  await run("INSERT INTO sessions (token_hash, user_id) VALUES (?, ?)", [tokenHash, userId]);
+  const baseURL = test.info().project.use.baseURL!;
+  await page.context().addCookies([{ name: SESSION_COOKIE, value: token, url: baseURL }]);
   await page.addInitScript(
-    ([key, session]) => localStorage.getItem(key) ?? localStorage.setItem(key, session),
-    [STORAGE_KEYS.supabaseAuth, JSON.stringify(signedIn.session)] as const,
+    ([key, value]) => localStorage.setItem(key, value),
+    [STORAGE_KEYS.loginCode(userId), code] as const,
   );
   return { userId, code };
 }
 
-/** The room and everyone who joined it: the anonymous users go too, and their login codes with them. */
+/** The room and everyone who joined it: users who were in no other room go too, with their codes. */
 export async function deleteRoom(slug: string) {
-  const { data: room } = await db()
-    .from("rooms")
-    .select("id")
-    .eq("slug", slug)
-    .single<{ id: string }>();
+  const [room] = await rows<{ id: string }>("SELECT id FROM rooms WHERE slug = ?", [slug]);
   if (!room) return;
-  const { data: players } = await db()
-    .from("players")
-    .select("user_id")
-    .eq("room_id", room.id);
-  await db().from("rooms").delete().eq("id", room.id);
-  for (const { user_id } of players ?? [])
-    await db().auth.admin.deleteUser(user_id);
+  const players = await rows<{ user_id: string }>("SELECT user_id FROM players WHERE room_id = ?", [
+    room.id,
+  ]);
+  await run("DELETE FROM rooms WHERE id = ?", [room.id]);
+  const userIds = players.map((player) => player.user_id);
+  if (userIds.length)
+    await run(
+      "DELETE FROM users WHERE id IN (?) AND NOT EXISTS (SELECT 1 FROM players p WHERE p.user_id = users.id)",
+      [userIds],
+    );
 }
