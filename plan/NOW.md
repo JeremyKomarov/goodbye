@@ -3,9 +3,9 @@
 The working file. **One step at a time, rewritten as the work moves** — not appended to.
 `npm run guard` fails if this disagrees with the `[~]` step in the phase files.
 
-**Step:** 33.3 — decisions that supersede #2 and #15, the `AGENTS.md` indexes, `.env.example` and the Hosting row
+**Step:** 33.4 — deploy to Hostinger with the `MYSQL_*` values set, and check a live room at 360px and 1280px
 **Since:** 2026-11-30
-**State:** decisions, PRODUCT.md, the Hosting row and the remaining indexes still describe Supabase and Vercel.
+**State:** ready to deploy: needs MYSQL_* set in hPanel and the branch merged to main; the user's call.
 **Blocked by:** —
 
 ---

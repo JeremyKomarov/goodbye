@@ -48,9 +48,11 @@ the host goes, which makes the exit a shared event instead of a silent "left" no
   host's page).
 - Terms are fixed in `docs/GLOSSARY.md`: room, host, slot, exit, login code, wall, rain.
 - Hebrew is the default locale and the layout is RTL-first; English ships every string.
-- No account: a visitor is an anonymous session, and a login code moves them to a second device.
+- No account: a visitor is a session cookie the app issues, and a login code moves them to a
+  second device.
   The host is proven by the admin token, not by signing in. The host cannot vote.
-- Next.js on Vercel, Supabase for data, auth and Realtime. No outside error service, no captcha.
+- Next.js on Hostinger as one Node process, Hostinger's MySQL for data, the app's own sessions, and
+  live updates over server-sent events. No outside error service, no captcha.
 
 ## Brand Commitments
 

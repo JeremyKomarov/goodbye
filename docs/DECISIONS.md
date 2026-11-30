@@ -26,7 +26,8 @@ over verbatim, so the database it runs against is the same database.
 
 ## 2. Supabase is split: data through Route Handlers, the browser keeps only auth and Realtime
 
-**Locked 2026-10-21.**
+**Locked 2026-10-21.** *Superseded by #20 and #19: Supabase is gone. Its first half stands — every
+read and write is a Route Handler over `server/db/`, and a table's change invalidates query keys.*
 
 Every read and write goes Route Handler → `server/db/*.repo.ts` → a TanStack hook
 (`.agents/docs/03-DATA.md` §1). The browser still needs Supabase for two things nothing else can
@@ -227,7 +228,7 @@ green, which is the parody (`#4`).
 
 ## 15. A write route is rate-limited in Postgres, by one atomic function, not a second service
 
-**Locked 2026-10-26.**
+**Locked 2026-10-26.** *Superseded by #21: the same limiter, in MySQL, as one statement.*
 
 The write routes count callers in the database the app already has: a `public.rate_limits` table
 (a key, a fixed window's start, a count) that no client role can read or write, and one
@@ -271,7 +272,8 @@ first line against XSS; this is the second.
 
 ## 17. No captcha on sign-in
 
-**Locked 2026-10-26.**
+**Locked 2026-10-26.** *Still no captcha, but its reasons are #20's now: Supabase and its limit on
+anonymous sign-ins are gone, and the app's own budget for new browsers stands in for it.*
 
 The Turnstile check before anonymous sign-in, ported from the original and off for want of a key,
 is gone: the widget (`core/supabase/captcha.ts`), its site key and its place in the CSP. Abuse is
@@ -326,3 +328,49 @@ the server; the body never names anyone.
 > Don't run the app as more than one process — PM2 cluster mode, a second Hostinger instance —
 > without replacing the in-memory bus first: a write in one process would reach only the screens
 > streaming from it.
+
+## 20. The data is Hostinger's MySQL, and the app signs browsers in itself
+
+**Locked 2026-11-30.** Supersedes #2, and the reasons behind #17.
+
+The app runs on Hostinger alone, against the MySQL database hPanel gives it; Vercel and Supabase
+are gone, and the Supabase project's rooms with them. Every read and write is still a Route
+Handler over one repo in `server/db/`, now with `mysql2` (`client.ts`). The schema is
+`server/db/migrations/`, applied by the app itself on its first query, under a lock — Hostinger
+gives the app a database, not a migration step. Each rule Postgres held in row-level security,
+triggers and functions is a condition of the statement that writes, so nothing slips between a
+check and the write; the tests run them on MySQL 8.4, MariaDB 10.11 and MariaDB 11.4.
+
+A browser is who its session cookie says: `goodbye_session`, httpOnly and SameSite=Lax, 32 random
+bytes of which only the SHA-256 is stored. `POST /api/me/session` makes a user on first join, 30
+an hour per address, as Supabase allowed anonymous sign-ins. A write from another origin is
+refused before its body is read. A login code signs another browser in as the same player
+(`POST /api/me/sign-in`); a new code ends the player's other sessions but not this one, so the
+re-sign-in dance a Supabase password needed is gone.
+
+Turned down: keeping Supabase Auth beside MySQL, a second service whose user ids the tables can't
+reference; a JWT, which can't be ended by "not you?" or a new code.
+
+> Read a caller with `requireCaller` (`server/auth/session.ts`), which checks the origin and the
+> session, before the body. A repo trusts only the `userId` it is handed. Rows that need cleaning
+> up are cleaned by `server/jobs/cleanup.ts`, not by a cron the host would have to run.
+
+## 21. A write route is rate-limited in MySQL, by one statement
+
+**Locked 2026-11-30.** Supersedes #15.
+
+The budgets are #15's, counted in `rate_limits` (a key, a fixed window's start, a count) by one
+`INSERT … ON DUPLICATE KEY UPDATE hits = LAST_INSERT_ID(hits + 1)`: the count is taken and read
+back in one statement, so two requests at once can't both slip under. The repo is
+`server/db/rate-limits.repo.ts`; the clean-up timer clears windows over a day old. A limiter that
+can't reach the database fails the write with `upstream_failed`.
+
+The key is the caller's user id on every route that has a session, and the address —
+`x-forwarded-for`, first entry — on the routes that don't: new rooms, new browsers, and sign-in by
+code, which is also counted per player it signs in as. That entry is the client's own on Vercel,
+whose proxy overwrites the header; on Hostinger it has to be checked against a request that sends
+its own (plan 33.4).
+
+> Rate-limit a write route through `requireWithinLimit`. Don't add a second store, keep a count
+> in memory, or let a failed limiter pass the write.
+
