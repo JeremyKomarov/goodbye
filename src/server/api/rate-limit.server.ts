@@ -1,4 +1,5 @@
 import "server-only";
+import { isIPv4, isIPv6 } from "node:net";
 import { API_ERROR_CODES, ApiError, type ApiErrorCode } from "@/core/api/api-error";
 import { hitRateLimit } from "@/server/db/rate-limits.repo";
 
@@ -33,14 +34,38 @@ export const RATE_BUDGETS = {
 } as const satisfies Record<string, RateBudget>;
 
 /**
- * The caller's IP as Hostinger's CDN saw it: `x-real-ip`, which it sets, or else the entry it
- * appends last to `x-forwarded-for`. The entries before it are whatever the client sent, and the
- * client's to choose (docs/DECISIONS.md #22). Next only fills the header in when it is missing.
+ * The caller's address as a budget key, as Hostinger's CDN saw it: `x-real-ip`, which it sets, or
+ * else the entry it appends last to `x-forwarded-for`. The entries before it are whatever the
+ * client sent, and the client's to choose (docs/DECISIONS.md #22). Next only fills the header in
+ * when it is missing. An IPv6 address counts by its /64 (`addressKey`, docs/DECISIONS.md #24).
  */
 export function callerIp(request: Request): string {
   const real = request.headers.get("x-real-ip")?.trim();
   const forwarded = request.headers.get("x-forwarded-for")?.split(",").at(-1)?.trim();
-  return real || forwarded || "unknown";
+  const address = real || forwarded;
+  return address ? addressKey(address) : "unknown";
+}
+
+/**
+ * The budget key for an address. IPv4 as it is. IPv6 by its /64 — the block a network hands one
+ * home or one phone, which holds 2^64 addresses — so a caller cycling through its block is one
+ * caller (docs/DECISIONS.md #24). An IPv4 address written as IPv6 (`::ffff:1.2.3.4`) is that IPv4
+ * address. Anything else, as the end-to-end run's made-up addresses, is kept as it is.
+ */
+export function addressKey(address: string): string {
+  const bare = address.replace(/%.*$/, "");
+  if (!isIPv6(bare)) return address;
+  const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/i.exec(bare)?.[1];
+  if (mapped && isIPv4(mapped)) return mapped;
+  const [head, tail] = bare.toLowerCase().split("::");
+  const left = head ? head.split(":") : [];
+  const right = tail ? tail.split(":") : [];
+  // A dotted IPv4 tail fills two groups. It sits in the last 64 bits, which are dropped anyway.
+  const tailGroups = right.length + (right.at(-1)?.includes(".") ? 1 : 0);
+  const groups =
+    tail === undefined ? left : [...left, ...Array(8 - left.length - tailGroups).fill("0"), ...right];
+  const prefix = groups.slice(0, 4).map((group) => group.replace(/^0+(?=.)/, ""));
+  return `${prefix.join(":")}::/64`;
 }
 
 /**

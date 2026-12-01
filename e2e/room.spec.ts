@@ -7,8 +7,18 @@
 // config); CI has a database of its own. The making, seating and deleting are `rooms.ts`'s.
 import { expect, test } from "./test";
 import {
-  createRoom, DAY_MS, deleteRoom, joinRoom, newUser, ownAddress, roomId, rows, run, seatPlayer,
-  skipWithoutDatabase, TEST_GROUP,
+  createRoom,
+  DAY_MS,
+  deleteRoom,
+  joinRoom,
+  newUser,
+  ownAddress,
+  roomId,
+  rows,
+  run,
+  seatPlayer,
+  skipWithoutDatabase,
+  TEST_GROUP,
 } from "./rooms";
 
 skipWithoutDatabase();
@@ -20,6 +30,26 @@ async function countVotes(slug: string) {
   );
   return Number(count);
 }
+
+test("a room's pages stay out of search engines, and the landing doesn't", async ({
+  request,
+}) => {
+  const slug = await createRoom(request);
+  try {
+    for (const path of [`/r/${slug}`, `/r/${slug}/wall`]) {
+      const response = await request.get(path);
+      expect(response.headers()["x-robots-tag"]).toContain("noindex");
+      expect(await response.text()).toMatch(
+        /<meta name="robots" content="noindex/,
+      );
+    }
+    const landing = await request.get("/");
+    expect(landing.headers()["x-robots-tag"]).toBeUndefined();
+    expect(await landing.text()).not.toContain('name="robots"');
+  } finally {
+    await deleteRoom(slug);
+  }
+});
 
 test("joins under a name, votes, and is still in after a reload", async ({
   page,
@@ -50,7 +80,7 @@ test("joins under a name, votes, and is still in after a reload", async ({
   }
 });
 
-test("comes in on a second device with the code, and \"not you?\" asks for a name again", async ({
+test('comes in on a second device with the code, and "not you?" asks for a name again', async ({
   page,
   browser,
   request,
@@ -73,15 +103,24 @@ test("comes in on a second device with the code, and \"not you?\" asks for a nam
     const second = await elsewhere.newPage();
     await ownAddress(second);
     await second.goto(`/r/${slug}`);
-    await second.getByRole("textbox", { name: /what's your name/i }).fill("dana");
+    await second
+      .getByRole("textbox", { name: /what's your name/i })
+      .fill("dana");
     await second.getByRole("button", { name: /enter the room/i }).click();
-    await second.getByRole("textbox", { name: /code/i }).fill((await code())!.toLowerCase());
-    const signedIn = second.waitForResponse((r) => r.url().endsWith("/api/me/sign-in"));
+    await second
+      .getByRole("textbox", { name: /code/i })
+      .fill((await code())!.toLowerCase());
+    const signedIn = second.waitForResponse((r) =>
+      r.url().endsWith("/api/me/sign-in"),
+    );
     await second.getByRole("button", { name: /come in as/i }).click();
     expect((await signedIn).status()).toBe(200);
-    await expect(second.getByRole("button", { name: /^hi /i }).first()).toBeVisible();
+    await expect(
+      second.getByRole("button", { name: /^hi /i }).first(),
+    ).toBeVisible();
     const who = async (p: typeof page) =>
-      (await (await p.request.get("/api/me/session")).json()).user_id as string | null;
+      (await (await p.request.get("/api/me/session")).json()).user_id as
+        string | null;
     const danaId = await who(page);
     expect(danaId).toBeTruthy();
     expect(await who(second)).toBe(danaId);
@@ -89,7 +128,9 @@ test("comes in on a second device with the code, and \"not you?\" asks for a nam
     await page.getByRole("button", { name: /^hi /i }).first().click();
     page.once("dialog", (dialog) => void dialog.accept());
     await page.getByRole("button", { name: /use another name/i }).click();
-    await expect(page.getByRole("textbox", { name: /what's your name/i })).toBeVisible();
+    await expect(
+      page.getByRole("textbox", { name: /what's your name/i }),
+    ).toBeVisible();
     expect(await who(page)).toBeNull();
     expect(await who(second)).toBe(danaId);
   } finally {
@@ -125,11 +166,10 @@ test("plays the goodbyes back once the host has left", async ({ page }) => {
     ];
     for (const [name, body] of goodbyes) {
       const userId = await newUser();
-      await run("INSERT INTO players (room_id, user_id, display_name) VALUES (?, ?, ?)", [
-        id,
-        userId,
-        name,
-      ]);
+      await run(
+        "INSERT INTO players (room_id, user_id, display_name) VALUES (?, ?, ?)",
+        [id, userId, name],
+      );
       await run(
         "INSERT INTO wall_messages (room_id, user_id, display_name, body) VALUES (?, ?, ?, ?)",
         [id, userId, name, body],
@@ -142,7 +182,10 @@ test("plays the goodbyes back once the host has left", async ({ page }) => {
     // The finale opens by itself once per exit.
     await page.getByRole("button", { name: "Back to the room" }).click();
 
-    await page.getByRole("button", { name: "Replay the goodbyes" }).first().click();
+    await page
+      .getByRole("button", { name: "Replay the goodbyes" })
+      .first()
+      .click();
     const replay = page.getByRole("dialog", { name: "The goodbyes" });
     await expect(replay).toContainText("see you never");
     await expect(replay).toContainText("1 of 2");

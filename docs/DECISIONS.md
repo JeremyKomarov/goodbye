@@ -416,3 +416,21 @@ deploy key in GitHub's secrets for what hPanel's own branch setting already does
 
 > Never point hPanel at `main` again, and never push to `production` except to roll back. A commit
 > reaches the live site by passing CI on `main`.
+
+## 24. An IPv6 caller is budgeted by its /64, not its whole address
+
+**Locked 2026-11-30.** Narrows how #22 keys a budget; which header it reads stands.
+
+The budgets kept by address — new rooms, new browsers, sign-in by code — counted an IPv6 caller
+by its full address. A network hands one home or one phone a /64, which holds 2^64 addresses, and
+a device can pick a new one whenever it likes, so "five rooms an hour" was five per address and
+as many addresses as the caller cared to use. `callerIp` now answers an IPv6 address's /64
+(`addressKey`), so the whole block is one caller; an IPv4 address, and one written as IPv6
+(`::ffff:1.2.3.4`), is kept as it is.
+
+Turned down: a /48 or /56, which some providers give a whole household or business, and which on
+a mobile network can hold many unrelated phones — the CGNAT problem plan 38.3 already watches for
+IPv4, made worse. The /64 is the smallest block a single owner always controls.
+
+> Key a budget by address through `callerIp`, which keys IPv6 by its /64. Never key one by a whole
+> IPv6 address.

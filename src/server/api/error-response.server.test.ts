@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
-const { apiError, handlingApiErrors } = await import("./error-response.server");
+const { apiError, handlingApiErrors, PRIVATE_ANSWER } = await import("./error-response.server");
 const { ApiError, API_ERROR_CODES } = await import("@/core/api/api-error");
 
 describe("handlingApiErrors", () => {
@@ -27,6 +27,27 @@ describe("handlingApiErrors", () => {
     const response = await handler();
     expect(response.status).toBe(500);
     expect(JSON.stringify(await response.json())).not.toContain("secret");
+  });
+});
+
+describe("an API answer's caching", () => {
+  const cacheControl = async (handler: () => Promise<Response>) =>
+    (await handlingApiErrors("/t", handler)()).headers.get("cache-control");
+
+  it("is private and stored nowhere when the handler says nothing", async () => {
+    expect(await cacheControl(async () => Response.json({ user_id: "a" }))).toBe(PRIVATE_ANSWER);
+  });
+
+  it("is private on a returned failure and on a thrown one", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(await cacheControl(async () => apiError(API_ERROR_CODES.not_found, { route: "/t" }))).toBe(PRIVATE_ANSWER);
+    expect(await cacheControl(async () => { throw new ApiError(API_ERROR_CODES.unauthorized, 401); })).toBe(PRIVATE_ANSWER);
+    expect(await cacheControl(async () => { throw new Error("boom"); })).toBe(PRIVATE_ANSWER);
+  });
+
+  it("is the handler's own when it sets one", async () => {
+    const own = "public, s-maxage=300";
+    expect(await cacheControl(async () => new Response("png", { headers: { "cache-control": own } }))).toBe(own);
   });
 });
 

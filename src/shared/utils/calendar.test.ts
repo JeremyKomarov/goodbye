@@ -54,4 +54,11 @@ describe("icsFile", () => {
     );
     expect(unfolded).toContain("SUMMARY:Dan\\; Ruth\\, \\\\o/\\nbye\r\n");
   });
+
+  it("turns a lone carriage return into an escaped newline, so a name can't start a line", () => {
+    const typed = { ...event, title: "Dana\rATTENDEE:mailto:x@example.com" };
+    const ics = icsFile(typed, Date.parse("2026-11-01T00:00:00Z"));
+    expect(ics.replace(/\r\n /g, "")).toContain("SUMMARY:Dana\\nATTENDEE:mailto:x@example.com\r\n");
+    expect(ics).not.toMatch(/\r(?!\n)/);
+  });
 });
