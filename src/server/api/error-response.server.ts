@@ -1,4 +1,5 @@
 import "server-only";
+import { unstable_rethrow } from "next/navigation";
 import { NextResponse } from "next/server";
 import {
   API_ERROR_CODES,
@@ -45,7 +46,9 @@ function logAnswer(route: string, method: string, status: number, ms: number) {
 /**
  * Wraps a handler so a thrown ApiError keeps its code and anything else becomes `internal`, and
  * every answer without its own `Cache-Control` is `PRIVATE_ANSWER`. A 5xx or a slow answer is a
- * line in the log, by the route's pattern — never its slug.
+ * line in the log, by the route's pattern — never its slug. Next's own errors are thrown on to
+ * Next, unlogged: `connection()`'s rejection when a build's prerender ends, `notFound()`,
+ * `redirect()` (plan 43).
  */
 export function handlingApiErrors<Args extends unknown[]>(
   route: string,
@@ -68,6 +71,7 @@ async function answer<Args extends unknown[]>(
   try {
     return privateUnlessSaid(await handler(...args));
   } catch (error) {
+    unstable_rethrow(error);
     if (error instanceof ApiError)
       return privateUnlessSaid(apiError(error.code, { route, field: error.field }));
     logError(`api ${route}`, error);

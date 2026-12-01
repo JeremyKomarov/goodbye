@@ -45,7 +45,16 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - run: npm run build
+      # The prerender runs the GET Route Handlers. One that fails there is logged and the build
+      # carries on, so a `[goodbye]` line in its output fails the job instead (plan 43).
+      - name: npm run build, with none of the app's lines in its output
+        run: |
+          set -o pipefail
+          npm run build 2>&1 | tee build.log
+          if grep -F '[goodbye]' build.log; then
+            echo "::error::The build logged the app's lines above: a handler failed in the prerender."
+            exit 1
+          fi
 
   # The `*.db.test.ts` files, against a fresh MariaDB at the major Hostinger runs (11.x; 11.4 is
   # compose.yaml's too). The app makes its own tables on its first query. Every one of those files
