@@ -52,3 +52,12 @@ live site names the commit phase 34's release put there.
   two link-preview image routes aren't wrapped: a failure there is Next's own line. On `next
   start` with MariaDB stopped: `[goodbye] db rooms.repo Error: connect ECONNREFUSED …` and
   `[goodbye] api 502 GET /api/rooms/[slug] 3ms`.
+- 36.1 live: `/api/health` named `849ff14`, the merge `production` had just moved to, so
+  Hostinger's build has `.git`.
+- 36.5, first try (2026-12-01): `0ead61b`, a commit whose only change was a test that always
+  fails, was pushed to `main`. `verify` went red, the release job was skipped, and `production`
+  stayed at `849ff14` — yet two minutes on, the live `/api/health` named `0ead61b`. Hostinger
+  builds `main`, not `production`: the gate (docs/DECISIONS.md #23) gates nothing until hPanel's
+  branch is `production`. Nothing broken went live — the test changed no code the site runs.
+  Earlier phases could not tell, as `main` and `production` were the same commit each time. The
+  next commit removed the test.
