@@ -7,6 +7,7 @@ import mysql, {
   type RowDataPacket,
 } from "mysql2/promise";
 import { serverEnv } from "@/core/config/env.server";
+import { logInfo } from "@/server/log";
 import { MIGRATIONS } from "./migrations";
 
 // -- MySQL ------------------------------------------------------------------------------------
@@ -87,7 +88,8 @@ async function migrate() {
 }
 
 /** A placeholder's value: a list is an `IN (?)`'s. Times are `Date`s, never ISO strings. */
-export type Param = string | number | boolean | Date | null | readonly (string | number)[];
+export type Param =
+  string | number | boolean | Date | null | readonly (string | number)[];
 type Params = readonly Param[];
 
 /** What a statement runs on: the pool, or one connection inside a transaction. */
@@ -98,30 +100,84 @@ export interface Sql {
   run(statement: string, params?: Params): Promise<ResultSetHeader>;
 }
 
-const on = (target: Pool | PoolConnection | Connection): Sql => ({
-  rows: async <T>(statement: string, params: Params = []) => {
-    const [rows] = await target.query<RowDataPacket[]>(statement, [...params]);
-    return rows as T[];
-  },
-  run: async (statement, params = []) => {
-    const [result] = await target.query<ResultSetHeader>(statement, [...params]);
-    return result;
-  },
-});
+// -- Deadlocks --------------------------------------------------------------------------------
+// InnoDB rolls a deadlock's victim back whole (errno 1213), so the victim can simply run again: a
+// statement on the pool, which stands alone, or a transaction's `work` from its start. Never one
+// statement inside a transaction — the statements before it are gone (plan 42).
 
-/** The pool, for a statement that stands alone. */
-export async function sql(): Promise<Sql> {
-  return on(await mysqlPool());
+/** How many times a deadlock's victim runs again before its error is thrown to the repo. */
+export const DEADLOCK_RETRIES = 2;
+/** The wait before each run again, drawn in this range so two victims don't collide once more. */
+const DEADLOCK_WAIT_MS = { min: 10, max: 60 };
+
+/** The statement's opening words, for the log line: placeholders only, never a value. */
+const opening = (statement: string) =>
+  statement.replace(/\s+/g, " ").trim().slice(0, 48);
+
+async function againAfterDeadlock<T>(
+  what: string,
+  attempt: () => Promise<T>,
+): Promise<T> {
+  for (let retry = 1; ; retry++) {
+    try {
+      return await attempt();
+    } catch (error) {
+      if (!isDeadlock(error) || retry > DEADLOCK_RETRIES) throw error;
+      logInfo("db deadlock, retry", retry, what);
+      const { min, max } = DEADLOCK_WAIT_MS;
+      await new Promise((resolve) =>
+        setTimeout(resolve, min + Math.random() * (max - min)),
+      );
+    }
+  }
 }
 
-/** Runs `work` in one transaction on one connection: committed if it returns, rolled back if it throws. */
+/** `alone`: each statement is its own transaction (the pool), so a deadlock's victim runs again. */
+const on = (
+  target: Pool | PoolConnection | Connection,
+  alone: boolean,
+): Sql => {
+  const retrying = <R>(statement: string, attempt: () => Promise<R>) =>
+    alone ? againAfterDeadlock(opening(statement), attempt) : attempt();
+  return {
+    rows: <T>(statement: string, params: Params = []) =>
+      retrying(statement, async () => {
+        const [rows] = await target.query<RowDataPacket[]>(statement, [
+          ...params,
+        ]);
+        return rows as T[];
+      }),
+    run: (statement, params = []) =>
+      retrying(statement, async () => {
+        const [result] = await target.query<ResultSetHeader>(statement, [
+          ...params,
+        ]);
+        return result;
+      }),
+  };
+};
+
+/** The pool, for a statement that stands alone. A deadlock's victim runs again, twice at most. */
+export async function sql(): Promise<Sql> {
+  return on(await mysqlPool(), true);
+}
+
+/**
+ * Runs `work` in one transaction on one connection: committed if it returns, rolled back if it
+ * throws. Picked as a deadlock's victim, `work` runs again from its start, twice at most — so it
+ * does nothing outside the database.
+ */
 export async function transaction<T>(
   work: (tx: Sql) => Promise<T>,
 ): Promise<T> {
+  return againAfterDeadlock("transaction", () => inOneTransaction(work));
+}
+
+async function inOneTransaction<T>(work: (tx: Sql) => Promise<T>): Promise<T> {
   const connection = await (await mysqlPool()).getConnection();
   try {
     await connection.beginTransaction();
-    const result = await work(on(connection));
+    const result = await work(on(connection, false));
     await connection.commit();
     return result;
   } catch (error) {
@@ -141,6 +197,7 @@ export async function closeDatabase() {
 
 // MySQL's error numbers, and MariaDB's where it numbers a thing differently.
 const DUPLICATE_KEY = 1062;
+const DEADLOCK = 1213;
 const CHECK_FAILED = new Set([3819, 4025]);
 
 const errno = (error: unknown) =>
@@ -151,6 +208,8 @@ const errno = (error: unknown) =>
 /** A unique key or primary key already holds the value. */
 export const isDuplicateKey = (error: unknown) =>
   errno(error) === DUPLICATE_KEY;
+/** InnoDB picked the statement's transaction as a deadlock's victim and rolled it back. */
+export const isDeadlock = (error: unknown) => errno(error) === DEADLOCK;
 /** A CHECK constraint refused the row. */
 export const isCheckFailure = (error: unknown) =>
   CHECK_FAILED.has(errno(error) as number);
