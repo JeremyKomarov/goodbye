@@ -13,8 +13,8 @@ Next's own errors on instead of answering them 500. CI's build fails if one come
 thing, or `npm run guard` fails: `in progress` means exactly one `[~]`, and a `[~]` means
 `in progress` (`05 §2`).
 
-- [~] 43.1 — `handlingApiErrors` passes Next's own errors on (`unstable_rethrow`): `connection()`'s rejection when the prerender ends, `notFound()`, `redirect()`. None of them becomes a logged 500 (S)
-- [ ] 43.2 — CI's build job fails on any `[goodbye]` line in `next build`'s output (S)
+- [x] ~~43.1 — `handlingApiErrors` passes Next's own errors on (`unstable_rethrow`): `connection()`'s rejection when the prerender ends, `notFound()`, `redirect()`. None of them becomes a logged 500 (S)~~
+- [~] 43.2 — CI's build job fails on any `[goodbye]` line in `next build`'s output (S)
 
 ## Done when
 
@@ -33,3 +33,8 @@ carried on and the route still came out `ƒ`, so the live answer was right. The 
   `connection()` hands back a promise that Next rejects when the prerender ends
   (`digest: 'HANGING_PROMISE_REJECTION'`), and Next expects that rejection to reach it.
   The wrapper's `catch` took it for the handler's own failure.
+- 43.1: `unstable_rethrow(error)` at the top of the wrapper's `catch`. It rethrows what Next
+  throws for itself (`isHangingPromiseRejectionError` among them), and a route's own failure is
+  handled as before. With it, a local `npm run build` printed no `[goodbye]` line (4 before), and
+  `/api/health` was still `ƒ`. The test throws `notFound()` and `redirect()` through the wrapper:
+  both reach the caller unchanged, and nothing is logged. It fails without the fix.
