@@ -3,10 +3,10 @@
 The working file. **One step at a time, rewritten as the work moves** — not appended to.
 `npm run guard` fails if this disagrees with the `[~]` step in the phase files.
 
-**Step:** 36.5 — a red push to `main` is seen not to deploy
+**Step:** 36.4 — the uptime check: chosen, recorded, seen to alert once
 **Since:** 2026-12-01
-**State:** second try, with hPanel now on `production` (owner, 2026-12-01): a commit that fails `verify` is pushed to `main`; watching that `production` and the live `/api/health` stay at `694f249`. 36.4 waits on the owner's UptimeRobot monitor.
-**Blocked by:** —
+**State:** UptimeRobot chosen and recorded (docs/DECISIONS.md #25). Left: the owner's monitor on `/api/health`, then the app stopped in hPanel, and the down and up emails seen.
+**Blocked by:** the owner's UptimeRobot monitor and the stop test.
 
 ---
 
