@@ -3,7 +3,7 @@
 The working file. **One step at a time, rewritten as the work moves** — not appended to.
 `npm run guard` fails if this disagrees with the `[~]` step in the phase files.
 
-**Step:** 36.1 — the commit's SHA read at build time, and logged when the server starts
+**Step:** 36.2 — `GET /api/health`
 **Since:** 2026-12-01
 **State:** not begun.
 **Blocked by:** —
