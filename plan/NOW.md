@@ -3,10 +3,10 @@
 The working file. **One step at a time, rewritten as the work moves** — not appended to.
 `npm run guard` fails if this disagrees with the `[~]` step in the phase files.
 
-**Step:** 36.4 — the uptime check: chosen, recorded, seen to alert once
+**Step:** 42.1 — the four `transaction()` callers, safe to run again
 **Since:** 2026-12-01
-**State:** UptimeRobot chosen and recorded (docs/DECISIONS.md #25). Left: the owner's monitor on `/api/health`, then the app stopped in hPanel, and the down and up emails seen.
-**Blocked by:** the owner's UptimeRobot monitor and the stop test.
+**State:** phase 36 closed; 42 started. Reading `players.repo.ts:72` and `rooms.repo.ts` 111, 215 and 232 for anything inside `work` that is not the database.
+**Blocked by:** —
 
 ---
 
