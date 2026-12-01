@@ -14,7 +14,7 @@ thing, or `npm run guard` fails: `in progress` means exactly one `[~]`, and a `[
 `in progress` (`05 §2`).
 
 - [ ] 39.1 — `@axe-core/playwright` in the e2e specs on the landing, room, wall, board, games and admin, in both languages at 360px; a serious or critical violation fails the test (M)
-- [ ] 39.2 — a room run from a link opened in WhatsApp on a real iPhone and a real Android phone: join, vote, wall, rain, one game, the exit and the finale, and the live stream across a lock and unlock; each break becomes a step here (M)
+- [ ] 39.2 — a room run from a link opened in WhatsApp on a real iPhone and a real Android phone: the link's card in the chat (plan 35.3), join, vote, wall, rain, one game, the exit and the finale, and the live stream across a lock and unlock; each break becomes a step here (M)
 - [ ] 39.3 — Lighthouse (mobile) on the live landing and a live room; record the scores here, and each one under 90 becomes a step (S)
 
 ## Done when

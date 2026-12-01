@@ -40,14 +40,14 @@ The table of contents. **Status only — never content.** Every detail lives in 
 | 32  | Live updates over server-sent events                      | done        | [32-live-over-sse.md](32-live-over-sse.md)                 |
 | 33  | Supabase is gone, Hostinger is the only host              | done        | [33-hostinger-only.md](33-hostinger-only.md)               |
 | 34  | Only a green commit reaches the live site                 | done        | [34-release-gate.md](34-release-gate.md)                   |
-| 35  | A visitor's data stays with that visitor                  | in progress | [35-private-stays-private.md](35-private-stays-private.md) |
+| 35  | A visitor's data stays with that visitor                  | done        | [35-private-stays-private.md](35-private-stays-private.md) |
 | 36  | Know it is up, and which commit is live                   | not started | [36-health-and-uptime.md](36-health-and-uptime.md)         |
 | 37  | The data survives a bad day                               | not started | [37-backups-and-runbook.md](37-backups-and-runbook.md)     |
 | 38  | One process holds a full room, and a script can't fill it | not started | [38-capacity.md](38-capacity.md)                           |
 | 39  | Real phones, WhatsApp's browser, and screen readers       | not started | [39-real-phones.md](39-real-phones.md)                     |
 | 40  | Guests know what is kept, and a host can delete the room  | not started | [40-privacy.md](40-privacy.md)                             |
 
-**Now:** 35 · **Next:** 36
+**Now:** — · **Next:** 36
 
 The step inside that phase, and how it is going, live in [`NOW.md`](NOW.md) — this line stays
 phase-level. `guard` fails if the two disagree.

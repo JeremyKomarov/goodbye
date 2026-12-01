@@ -95,12 +95,12 @@ a playbook already does it.
 
 ## What is next, in order
 
-Phases 01–34 are done. New work starts as a phase (`/new-phase`), not ad hoc. 34–40 take the app
+Phases 01–35 are done. New work starts as a phase (`/new-phase`), not ad hoc. 34–40 take the app
 to production grade.
 
-1. **35 — A visitor's data stays with that visitor.** Cache headers through Hostinger's CDN, `noindex` on rooms, cross-room write tests.
-2. **36 — Know it is up, and which commit is live.** `/api/health`, the SHA, an uptime alert, and hPanel deploying `production`.
-3. **37 — The data survives a bad day.** A backup restored and run, and a runbook.
+1. **36 — Know it is up, and which commit is live.** `/api/health`, the SHA, an uptime alert, and hPanel deploying `production`.
+2. **37 — The data survives a bad day.** A backup restored and run, and a runbook.
+3. **38 — One process holds a full room, and a script can't fill it.** Measured caps on streams, the pool and request bodies.
 
 _(Keep this to three. A list of fourteen is a wish list, not an order.)_
 
