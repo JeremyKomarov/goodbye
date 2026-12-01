@@ -3,7 +3,7 @@
 **Goal:** `next build` writes none of the app's `[goodbye]` lines, because `handlingApiErrors` passes
 Next's own errors on instead of answering them 500. CI's build fails if one comes back.
 **Depends on:** 36
-**Status:** in progress
+**Status:** done
 
 ## Steps
 
@@ -14,7 +14,7 @@ thing, or `npm run guard` fails: `in progress` means exactly one `[~]`, and a `[
 `in progress` (`05 §2`).
 
 - [x] ~~43.1 — `handlingApiErrors` passes Next's own errors on (`unstable_rethrow`): `connection()`'s rejection when the prerender ends, `notFound()`, `redirect()`. None of them becomes a logged 500 (S)~~
-- [~] 43.2 — CI's build job fails on any `[goodbye]` line in `next build`'s output (S)
+- [x] ~~43.2 — CI's build job fails on any `[goodbye]` line in `next build`'s output (S)~~
 
 ## Done when
 
@@ -27,7 +27,7 @@ build job fails on the output of a build made before 43.1.
 - Seen in Hostinger's build log for `65aca40` (2026-12-01), and locally:
   `[goodbye] api /api/health Error: During prerendering, \`connection()\` rejects when the
   prerender is complete`, then `[goodbye] api 500 GET /api/health`, twice per build. The build
-carried on and the route still came out `ƒ`, so the live answer was right. The log was wrong:
+  carried on and the route still came out `ƒ`, so the live answer was right. The log was wrong:
   a 500 that no visitor got, and the same line a real one would be.
 - Why: with Cache Components, `next build` runs each GET Route Handler to prerender it.
   `connection()` hands back a promise that Next rejects when the prerender ends
@@ -38,3 +38,7 @@ carried on and the route still came out `ƒ`, so the live answer was right. The 
   handled as before. With it, a local `npm run build` printed no `[goodbye]` line (4 before), and
   `/api/health` was still `ƒ`. The test throws `notFound()` and `redirect()` through the wrapper:
   both reach the caller unchanged, and nothing is logged. It fails without the fix.
+- 43.2: the build job's step tees `next build`'s output to `build.log` and fails on a `[goodbye]`
+  line, with `set -o pipefail` (GitHub's default `bash -e` has none) so a failed build still fails
+  it. Run locally on the output of the build before 43.1, it exits 1; on the build after, 0.
+  A line from `logInfo` fails it too: nothing the app does at build time should log.
