@@ -4,7 +4,7 @@
 search engine, and every write to a room checks that the caller belongs to that room — each shown
 by a check that fails without it.
 **Depends on:** 33
-**Status:** in progress
+**Status:** done
 
 ## Steps
 
@@ -14,15 +14,15 @@ by a check that fails without it.
 thing, or `npm run guard` fails: `in progress` means exactly one `[~]`, and a `[~]` means
 `in progress` (`05 §2`).
 
-- [~] 35.1 — every API answer that reads a session or a room says `Cache-Control: private, no-store`, set in one place; checked through Hostinger's CDN with two browsers' cookies on `/api/rooms/<slug>/me` (M)
-- [ ] 35.2 — `Strict-Transport-Security` in `next.config.ts`'s headers, unless `curl -I` on the live site shows the CDN already sends it (S)
-- [ ] 35.3 — every room page says `noindex`, as the admin page does, and `app/robots.ts` exists; a room link pasted into WhatsApp still shows its card (S)
+- [x] ~~35.1 — every API answer that reads a session or a room says `Cache-Control: private, no-store`, set in one place; checked through Hostinger's CDN with two browsers' cookies on `/api/me/session` (M)~~
+- [x] ~~35.2 — `Strict-Transport-Security` in `next.config.ts`'s headers, unless `curl -I` on the live site shows the CDN already sends it (S)~~
+- [x] ~~35.3 — every room page says `noindex`, as the admin page does, and `app/robots.ts` exists (S)~~
 - [x] ~~35.4 — a test per write route under `/api/rooms/[slug]` with a session that plays in another room: refused, nothing written (M)~~
 - [x] ~~35.5 — run `/security-review` over `src/server` and `src/app/api`; each finding is fixed here or becomes a step of this phase (M)~~
 
 ## Done when
 
-`curl -I` on the live site shows HSTS, and `private, no-store` on `/api/rooms/<slug>/me` through
+`curl -I` on the live site shows HSTS, and `private, no-store` on `/api/me/session` through
 the CDN. A room page's HTML carries `noindex`. Removing a room-membership check turns a 35.4 test
 red.
 
@@ -69,3 +69,10 @@ red.
   live, the CDN answers 400 before it reaches the app); and the `.ics` file let a lone CR through
   a name. `npm run e2e` on the build: 42 passed.
   Already planned elsewhere: the body size (38.5), stream caps (38.2), preview caching (38.4).
+- Live, after PR #6 deployed `be32f68` from `production` within a minute: two new browsers each got
+  their own `user_id` from `GET /api/me/session`, twice each, `private, no-store` and the CDN's
+  `DYNAMIC`; a 404 says `private, no-store`; every answer carries HSTS; `/r/<unknown>` has
+  `X-Robots-Tag` and the `noindex` meta, the landing neither. The two test browsers are users in no
+  room, which the clean-up removes after 30 days.
+- The step and the check named `/api/rooms/<slug>/me`, which has no `GET`; the per-visitor `GET` is
+  `/api/me/session`. A WhatsApp card from a real room link moved to 39.2, which opens one there.
