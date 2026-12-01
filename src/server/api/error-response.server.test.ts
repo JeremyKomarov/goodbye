@@ -1,7 +1,7 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
-const { apiError, handlingApiErrors, PRIVATE_ANSWER } = await import("./error-response.server");
+const { apiError, handlingApiErrors, PRIVATE_ANSWER, SLOW_ANSWER_MS } = await import("./error-response.server");
 const { ApiError, API_ERROR_CODES } = await import("@/core/api/api-error");
 
 describe("handlingApiErrors", () => {
@@ -55,5 +55,48 @@ describe("apiError", () => {
   it("names the field when there is one", async () => {
     const response = apiError(API_ERROR_CODES.invalid_input, { route: "/t", field: "name" });
     expect(await response.json()).toEqual({ error: { code: "invalid_input", field: "name" } });
+  });
+});
+
+describe("the log of an answer", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+  const get = () => new Request("http://test/api/rooms/abc", { method: "GET" });
+
+  it("is one prefixed line for a 5xx: status, method, the route's pattern, time", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const handler = handlingApiErrors("/api/rooms/[slug]", async (_: Request) => {
+      throw new ApiError(API_ERROR_CODES.upstream_failed, 0);
+    });
+    expect((await handler(get())).status).toBe(502);
+    expect(error).toHaveBeenCalledTimes(1);
+    expect(error.mock.calls[0]).toEqual([
+      "[goodbye]", "api", 502, "GET", "/api/rooms/[slug]", expect.stringMatching(/^\d+ms$/),
+    ]);
+  });
+
+  it("is a line for an answer slower than SLOW_ANSWER_MS, and nothing for a quick one", async () => {
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    vi.useFakeTimers();
+    const quick = handlingApiErrors("/t", async (_: Request) => new Response("ok"));
+    await quick(get());
+    expect(log).not.toHaveBeenCalled();
+    const slow = handlingApiErrors("/t", async (_: Request) => {
+      vi.advanceTimersByTime(SLOW_ANSWER_MS + 1);
+      return new Response("ok");
+    });
+    await slow(get());
+    expect(log).toHaveBeenCalledWith("[goodbye]", "api slow", 200, "GET", "/t", `${SLOW_ANSWER_MS + 1}ms`);
+  });
+
+  it("keeps a 4xx out of it", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const handler = handlingApiErrors("/t", async () => {
+      throw new ApiError(API_ERROR_CODES.not_found, 0);
+    });
+    await handler();
+    expect(error).not.toHaveBeenCalled();
   });
 });

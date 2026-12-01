@@ -3,6 +3,7 @@ import { API_ERROR_CODES, ApiError } from "@/core/api/api-error";
 import { BUILD_SHA } from "@/core/config/build";
 import { migrationState } from "@/server/db/health.repo";
 import { liveCounts } from "@/server/live/room-bus";
+import { logError } from "@/server/log";
 
 /** What `/api/health` answers while the app and its database are up. Every key one word. */
 export interface HealthDto {
@@ -43,7 +44,7 @@ async function checkDatabase(): Promise<DatabaseHealth> {
     if (pending.length) throw new Error(`migrations not applied: ${pending.join(", ")}`);
     return { ms: Math.round(performance.now() - started), migrations: applied };
   } catch (error) {
-    console.error("[/api/health] database:", error);
+    logError("health database", error);
     throw new ApiError(API_ERROR_CODES.unavailable, 503);
   } finally {
     clearTimeout(timer);

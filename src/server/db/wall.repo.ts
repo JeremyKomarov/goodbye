@@ -2,6 +2,7 @@ import "server-only";
 import { API_ERROR_CODES, ApiError } from "@/core/api/api-error";
 import type { ReactionEmoji } from "@/core/constants/room.const";
 import { sql } from "./client";
+import { logError } from "@/server/log";
 
 // The farewell wall: `wall_messages` (under the poster's player name, one message per player per
 // 3 seconds) and `wall_reactions`, one per person per message.
@@ -44,7 +45,7 @@ const MESSAGE_COLUMNS = "id, user_id, display_name, body, created_at";
 
 const failed = (error: unknown): never => {
   if (error instanceof ApiError) throw error;
-  console.error("wall.repo:", error);
+  logError("db wall.repo", error);
   throw new ApiError(API_ERROR_CODES.upstream_failed, 502);
 };
 

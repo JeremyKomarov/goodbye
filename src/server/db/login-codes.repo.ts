@@ -1,12 +1,13 @@
 import "server-only";
 import { API_ERROR_CODES, ApiError } from "@/core/api/api-error";
 import { sql } from "./client";
+import { logError } from "@/server/log";
 
 // Each player's login code, kept so the host can send it to a player who lost it: `login_codes`,
 // read and written by the server alone.
 
 const failed = (error: unknown): never => {
-  console.error("login-codes.repo:", error);
+  logError("db login-codes.repo", error);
   throw new ApiError(API_ERROR_CODES.upstream_failed, 502);
 };
 

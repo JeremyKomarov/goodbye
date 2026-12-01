@@ -1,5 +1,6 @@
 import "server-only";
 import { deleteExpired } from "@/server/db/cleanup.repo";
+import { logError, logInfo } from "@/server/log";
 
 // The database's clean-up (server/db/cleanup.repo.ts), on a timer in the app's one process: a
 // minute after the server starts, then every six hours. Started once, by `src/instrumentation.ts`.
@@ -13,9 +14,9 @@ const KEY = Symbol.for("goodbye.cleanup");
 export async function runCleanup(now = new Date()): Promise<void> {
   try {
     const counts = await deleteExpired(now);
-    if (Object.values(counts).some(Boolean)) console.log("cleanup:", counts);
+    if (Object.values(counts).some(Boolean)) logInfo("cleanup", counts);
   } catch (error) {
-    console.error("cleanup failed:", error);
+    logError("cleanup failed", error);
   }
 }
 

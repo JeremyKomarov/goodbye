@@ -1,6 +1,7 @@
 import "server-only";
 import { API_ERROR_CODES, ApiError } from "@/core/api/api-error";
 import { sql } from "./client";
+import { logError } from "@/server/log";
 
 // The write routes' counts: `rate_limits`, one row per key per fixed window (docs/DECISIONS.md #15).
 
@@ -20,7 +21,7 @@ export async function hitRateLimit(key: string, windowSeconds: number, max: numb
     );
     return insertId <= max;
   } catch (error) {
-    console.error("rate-limits.repo:", error);
+    logError("db rate-limits.repo", error);
     throw new ApiError(API_ERROR_CODES.upstream_failed, 502);
   }
 }
