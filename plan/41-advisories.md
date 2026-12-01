@@ -3,7 +3,7 @@
 **Goal:** the database driver and the toolchain carry none of the advisories published against
 `mysql2` 3.24.6 and `cross-spawn` 7.0.6, and the live site still reads its rooms after the upgrade.
 **Depends on:** 34
-**Status:** in progress
+**Status:** done
 
 ## Steps
 `[ ]` not started · `[~]` in flight now (one, and `plan/NOW.md` names it) · `[x]` done, struck through.
@@ -12,7 +12,7 @@
 thing, or `npm run guard` fails: `in progress` means exactly one `[~]`, and a `[~]` means
 `in progress` (`05 §2`).
 
-- [~] 41.1 — `mysql2` 3.24.6 → 3.26.0: `test:db` on MariaDB 11.4 and e2e on a build, then a live room read once deployed (M)
+- [x] ~~41.1 — `mysql2` 3.24.6 → 3.26.0: `test:db` on MariaDB 11.4 and e2e on a build, then a live room read once deployed (M)~~
 - [x] ~~41.2 — `cross-spawn` 7.0.6 → 7.1.x in the lockfile (S)~~
 
 ## Done when
@@ -38,3 +38,6 @@ a session and a room read from the database after the deploy.
   the server's version; 3.26.0 answered the value as typed. 3.26.0 drops `named-placeholders`.
   `test:db` 79/79 on MariaDB 11.4, and e2e on a build, 42 passed.
 - 41.2: `cross-spawn` 7.1.2, through ESLint, by `npm update`; nothing else in the lockfile moved.
+- 41.1 live: `production` at `a90cec1` (#3, rebased on 41), its new client chunks served within
+  minutes; a new session written and read back, and an unknown room's `not_found` from the rooms
+  query — the database answers through 3.26.0.
