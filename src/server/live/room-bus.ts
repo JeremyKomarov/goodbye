@@ -44,6 +44,13 @@ export function openStream(roomId: string, send: (event: LiveEvent) => void): st
   return id;
 }
 
+/** How many rooms have a stream open in this process, and how many streams in all (`/api/health`). */
+export function liveCounts(): { rooms: number; streams: number } {
+  let streams = 0;
+  for (const room of rooms.values()) streams += room.size;
+  return { rooms: rooms.size, streams };
+}
+
 /** Whether the room has no place left for another stream. */
 export function isFull(roomId: string): boolean {
   return (rooms.get(roomId)?.size ?? 0) >= MAX_STREAMS_PER_ROOM;

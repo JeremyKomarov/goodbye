@@ -18,6 +18,7 @@ export const API_ERROR_CODES = {
   no_slots_after_close: "no_slots_after_close",
   not_implemented: "not_implemented",
   upstream_failed: "upstream_failed",
+  unavailable: "unavailable",
   internal: "internal",
 } as const;
 
@@ -39,6 +40,8 @@ export const API_ERROR_STATUS: Record<ApiErrorCode, number> = {
   no_slots_after_close: 422,
   not_implemented: 501,
   upstream_failed: 502,
+  // The app can't serve: its database doesn't answer (`/api/health`).
+  unavailable: 503,
   internal: 500,
 };
 

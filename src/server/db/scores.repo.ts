@@ -3,6 +3,7 @@ import { API_ERROR_CODES, ApiError } from "@/core/api/api-error";
 import type { GameId } from "@/core/constants/games.const";
 import { ROOM_STATUSES } from "@/core/constants/room.const";
 import { sql } from "./client";
+import { logError } from "@/server/log";
 
 // The games' scores: `scores`, one row per finished game. A player's best per game is read here,
 // under their player name.
@@ -23,7 +24,7 @@ interface BestScoreRow {
 
 const failed = (error: unknown): never => {
   if (error instanceof ApiError) throw error;
-  console.error("scores.repo:", error);
+  logError("db scores.repo", error);
   throw new ApiError(API_ERROR_CODES.upstream_failed, 502);
 };
 

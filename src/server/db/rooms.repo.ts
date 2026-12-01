@@ -8,6 +8,7 @@ import {
 import type { Locale } from "@/core/i18n/routing";
 import { allSlots } from "@/shared/utils/slots";
 import { isDuplicateKey, sql, transaction, type Sql } from "./client";
+import { logError } from "@/server/log";
 
 // Rooms and their secrets. The table is `rooms`; the admin token's hash sits apart in
 // `room_secrets`, which no read of a room touches (migrations/0001-init.ts).
@@ -90,7 +91,7 @@ const failed = () => new ApiError(API_ERROR_CODES.upstream_failed, 502);
 /** A database failure is `upstream_failed` to the caller; the cause goes to the server's log. */
 const rethrow = (error: unknown): never => {
   if (error instanceof ApiError) throw error;
-  console.error("rooms.repo:", error);
+  logError("db rooms.repo", error);
   throw failed();
 };
 

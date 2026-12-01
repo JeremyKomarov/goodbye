@@ -1,6 +1,7 @@
 import "server-only";
 import { API_ERROR_CODES, ApiError } from "@/core/api/api-error";
 import { sql, transaction } from "./client";
+import { logError } from "@/server/log";
 
 // The people in a room: `players`, one row per user who joined. A name is unique in its room, and
 // the host's name is theirs alone — on every device they host from (savePlayerName).
@@ -17,7 +18,7 @@ interface PlayerRow {
 
 const failed = (error: unknown): never => {
   if (error instanceof ApiError) throw error;
-  console.error("players.repo:", error);
+  logError("db players.repo", error);
   throw new ApiError(API_ERROR_CODES.upstream_failed, 502);
 };
 

@@ -7,6 +7,7 @@ import {
   type ApiErrorBody,
   type ApiErrorCode,
 } from "@/core/api/api-error";
+import { logError, logInfo } from "@/server/log";
 
 interface ApiErrorOptions {
   route: string;
@@ -14,8 +15,7 @@ interface ApiErrorOptions {
 }
 
 /** A failure response: the code, and the status that code answers with (03-DATA.md §2). */
-export function apiError(code: ApiErrorCode, { route, field }: ApiErrorOptions) {
-  if (API_ERROR_STATUS[code] >= 500) console.error(`[${route}] ${code}`);
+export function apiError(code: ApiErrorCode, { field }: ApiErrorOptions) {
   const body: ApiErrorBody = { error: { code, ...(field ? { field } : {}) } };
   return NextResponse.json(body, { status: API_ERROR_STATUS[code] });
 }
@@ -33,22 +33,44 @@ function privateUnlessSaid(response: Response): Response {
   return response;
 }
 
+/** An answer slower than this is logged (plan 36.3). A live stream answers at once; only its body stays open. */
+export const SLOW_ANSWER_MS = 2_000;
+
+/** One line for a 5xx, or for an answer slower than `SLOW_ANSWER_MS`: status, method, route, time. */
+function logAnswer(route: string, method: string, status: number, ms: number) {
+  if (status >= 500) logError("api", status, method, route, `${ms}ms`);
+  else if (ms > SLOW_ANSWER_MS) logInfo("api slow", status, method, route, `${ms}ms`);
+}
+
 /**
  * Wraps a handler so a thrown ApiError keeps its code and anything else becomes `internal`, and
- * every answer without its own `Cache-Control` is `PRIVATE_ANSWER`.
+ * every answer without its own `Cache-Control` is `PRIVATE_ANSWER`. A 5xx or a slow answer is a
+ * line in the log, by the route's pattern — never its slug.
  */
 export function handlingApiErrors<Args extends unknown[]>(
   route: string,
   handler: (...args: Args) => Promise<Response>,
 ) {
   return async (...args: Args): Promise<Response> => {
-    try {
-      return privateUnlessSaid(await handler(...args));
-    } catch (error) {
-      if (error instanceof ApiError)
-        return privateUnlessSaid(apiError(error.code, { route, field: error.field }));
-      console.error(`[${route}]`, error);
-      return privateUnlessSaid(apiError(API_ERROR_CODES.internal, { route }));
-    }
+    const started = Date.now();
+    const method = args[0] instanceof Request ? args[0].method : "-";
+    const response = await answer(route, handler, args);
+    logAnswer(route, method, response.status, Date.now() - started);
+    return response;
   };
+}
+
+async function answer<Args extends unknown[]>(
+  route: string,
+  handler: (...args: Args) => Promise<Response>,
+  args: Args,
+): Promise<Response> {
+  try {
+    return privateUnlessSaid(await handler(...args));
+  } catch (error) {
+    if (error instanceof ApiError)
+      return privateUnlessSaid(apiError(error.code, { route, field: error.field }));
+    logError(`api ${route}`, error);
+    return privateUnlessSaid(apiError(API_ERROR_CODES.internal, { route }));
+  }
 }

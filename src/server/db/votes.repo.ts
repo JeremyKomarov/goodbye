@@ -2,6 +2,7 @@ import "server-only";
 import { API_ERROR_CODES, ApiError } from "@/core/api/api-error";
 import { ROOM_STATUSES } from "@/core/constants/room.const";
 import { sql } from "./client";
+import { logError } from "@/server/log";
 
 // The votes: `votes`, at most one per player per room, each the start of an hour slot. Which
 // hours are the room's is the vote handler's to check (`allSlots`); who may vote, and until when,
@@ -14,7 +15,7 @@ export interface VoteRecord {
 
 const failed = (error: unknown): never => {
   if (error instanceof ApiError) throw error;
-  console.error("votes.repo:", error);
+  logError("db votes.repo", error);
   throw new ApiError(API_ERROR_CODES.upstream_failed, 502);
 };
 

@@ -1,12 +1,13 @@
 import "server-only";
 import { API_ERROR_CODES, ApiError } from "@/core/api/api-error";
 import { sql } from "./client";
+import { logError } from "@/server/log";
 
 // Who is who: `users`, one row per browser that ever joined a room, and `sessions`, the browsers
 // signed in as each — only the SHA-256 of a session's cookie is kept (server/auth/session.ts).
 
 const failed = (error: unknown): never => {
-  console.error("users.repo:", error);
+  logError("db users.repo", error);
   throw new ApiError(API_ERROR_CODES.upstream_failed, 502);
 };
 
