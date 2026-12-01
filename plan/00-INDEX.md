@@ -46,8 +46,9 @@ The table of contents. **Status only — never content.** Every detail lives in 
 | 38  | One process holds a full room, and a script can't fill it | not started | [38-capacity.md](38-capacity.md)                           |
 | 39  | Real phones, WhatsApp's browser, and screen readers       | not started | [39-real-phones.md](39-real-phones.md)                     |
 | 40  | Guests know what is kept, and a host can delete the room  | not started | [40-privacy.md](40-privacy.md)                             |
+| 41  | No published advisory reaches the live site | in progress | [41-advisories.md](41-advisories.md) |
 
-**Now:** — · **Next:** 36
+**Now:** 41 · **Next:** 36
 
 The step inside that phase, and how it is going, live in [`NOW.md`](NOW.md) — this line stays
 phase-level. `guard` fails if the two disagree.
