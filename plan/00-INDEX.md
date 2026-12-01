@@ -48,8 +48,9 @@ The table of contents. **Status only — never content.** Every detail lives in 
 | 40  | Guests know what is kept, and a host can delete the room  | not started | [40-privacy.md](40-privacy.md)                             |
 | 41  | No published advisory reaches the live site               | done        | [41-advisories.md](41-advisories.md)                       |
 | 42  | A deadlock is tried again, not answered 502               | done        | [42-deadlock-retry.md](42-deadlock-retry.md)               |
+| 43  | The build logs no failure that didn't happen             | in progress | [43-build-log.md](43-build-log.md)                         |
 
-**Now:** — · **Next:** 37
+**Now:** 43 · **Next:** 37
 
 The step inside that phase, and how it is going, live in [`NOW.md`](NOW.md) — this line stays
 phase-level. `guard` fails if the two disagree.
