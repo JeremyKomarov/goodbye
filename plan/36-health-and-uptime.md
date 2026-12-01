@@ -14,8 +14,8 @@ thing, or `npm run guard` fails: `in progress` means exactly one `[~]`, and a `[
 `in progress` (`05 §2`).
 
 - [x] ~~36.1 — the commit's SHA read at build time, and logged by `src/instrumentation.ts` when the server starts (S)~~
-- [~] 36.2 — `GET /api/health`: the database answers `SELECT 1` within 2s, every migration is applied, the bus's open rooms and streams, uptime, the SHA; 503 when the database doesn't answer; `no-store`; no host name, user or secret in it (M)
-- [ ] 36.3 — one log line for each 5xx and each answer slower than 2s, from `handlingApiErrors` (route, status, ms), and `unhandledRejection` and `uncaughtException` logged under the same prefix, so hPanel's log can be searched (S)
+- [x] ~~36.2 — `GET /api/health`: the database answers `SELECT 1` within 2s, every migration is applied, the bus's open rooms and streams, uptime, the SHA; 503 when the database doesn't answer; `no-store`; no host name, user or secret in it (M)~~
+- [~] 36.3 — one log line for each 5xx and each answer slower than 2s, from `handlingApiErrors` (route, status, ms), and `unhandledRejection` and `uncaughtException` logged under the same prefix, so hPanel's log can be searched (S)
 - [ ] 36.4 — choose the uptime check, record it in `docs/DECISIONS.md`, and see it alert once by stopping the app in hPanel (S)
 - [ ] 36.5 — hPanel deploys `production` (docs/DECISIONS.md #23): the owner switches its branch, a push to `main` whose build fails is seen not to deploy with `/api/health` still naming the commit before it, and GitHub's homepage names the live URL, not Vercel's (S)
 
@@ -38,3 +38,10 @@ live site names the commit phase 34's release put there.
   `git rev-parse HEAD`, else `unknown`); `core/config/build.ts` names it; `next start` logs
   `[goodbye] server started, commit <sha>`. Whether Hostinger's build has `.git` shows once
   `/api/health` is live (36.2): `unknown` there means it doesn't.
+- 36.2: `GET`/`HEAD /api/health`. The database's question is `schema_migrations` (its answer is the
+  `SELECT 1`, and says which migrations are in). A down answer is the error envelope with a new
+  code, `unavailable` (503), not a second success shape (`03 §2`); the cause goes to the log once
+  per check. One check serves every ask for 5s, so pinging it in a loop costs one query per 5s.
+  On `next start` with the local MariaDB stopped: 503 in 8ms (`ECONNREFUSED` logged), 200 once it
+  was back. A database that hangs is the unit test's (2s deadline). `connection()` keeps it out of
+  the prerender; e2e's uptime moving between two asks on the build shows it.
