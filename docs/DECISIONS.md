@@ -434,3 +434,22 @@ IPv4, made worse. The /64 is the smallest block a single owner always controls.
 
 > Key a budget by address through `callerIp`, which keys IPv6 by its /64. Never key one by a whole
 > IPv6 address.
+
+## 25. UptimeRobot watches `/api/health`, and emails the owner
+
+**Locked 2026-12-01.** Plan 36.4.
+
+The site is one Node process on Hostinger (#19), with no error service (phase 26), so nothing
+told the owner it was down but a guest. An outside check now asks `/api/health` every five
+minutes, UptimeRobot's free tier, and emails the owner when it answers anything but 2xx or doesn't
+answer: the process down, the database not answering in 2s, or a migration missing (all 503).
+
+The check reads a public URL; the app sends nothing anywhere, so phase 26's "no outside error
+service" stands. `/api/health` answers `HEAD` as it does `GET`, for a check that asks that way,
+and is never cached, so the CDN can't answer for a process that has stopped.
+
+Turned down: Better Stack (more to set up, for features one owner doesn't need); a cron on
+Hostinger itself, which goes down with the host it watches.
+
+> Point the check at `/api/health`, never at a page: a page can render from a static shell while
+> the database is down.
