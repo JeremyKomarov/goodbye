@@ -13,9 +13,9 @@ and lands, where today the visitor gets `upstream_failed` (502) for a collision 
 thing, or `npm run guard` fails: `in progress` means exactly one `[~]`, and a `[~]` means
 `in progress` (`05 §2`).
 
-- [~] 42.1 — read the four `transaction()` callers: nothing outside the database happens inside `work`, so running it again is safe (S)
-- [ ] 42.2 — `client.ts`: a statement on the pool picked as a deadlock's victim runs again, up to twice after a short random wait; a `transaction()` runs again whole, never one statement inside it; each retry logged (M)
-- [ ] 42.3 — `client.db.test.ts`: two transactions made to deadlock both commit, a pool statement made the victim lands, and a third deadlock in a row still throws (M)
+- [x] ~~42.1 — read the four `transaction()` callers: nothing outside the database happens inside `work`, so running it again is safe (S)~~
+- [x] ~~42.2 — `client.ts`: a statement on the pool picked as a deadlock's victim runs again, up to twice after a short random wait; a `transaction()` runs again whole, never one statement inside it; each retry logged (M)~~
+- [~] 42.3 — `client.db.test.ts`: two transactions made to deadlock both commit, a pool statement made the victim lands, and a third deadlock in a row still throws (M)
 
 ## Done when
 
@@ -34,3 +34,15 @@ happening still reaches the repo's `upstream_failed`.
   rolls back only the statement, not the transaction: running it again is not the same thing.
 - InnoDB rolls back the victim's whole transaction, so a retry inside a transaction would run on
   top of nothing. That is why `transaction()` retries `work`, and its `tx` never retries.
+- 42.1: `savePlayerName`, `insertRoom`, `finalizeRoom` and `lockRoomNow` read and write the
+  database and throw `ApiError`s, nothing else. What they draw inside `work` — `newSlug()`, a tie's
+  `randomInt`, `Date.now()` — is drawn again on a second run, as the first one's writes are gone.
+  The announces happen in the handlers, after the repo returns. The pool's statements stand alone
+  (autocommit); `hitRateLimit` reads its count from the same statement's `insertId`, so a second
+  run on another connection still answers its own count.
+- 42.2: `againAfterDeadlock` in `client.ts` wraps each pool statement (`on(pool, true)`) and
+  `transaction()`'s whole run; the `tx` a `work` gets is `on(connection, false)`. Waits 10–60ms,
+  drawn, before each run again. The line: `[goodbye] db deadlock, retry <n> <what>`, `what` being
+  `transaction` or the statement's first 48 characters — placeholders, never a value.
+  `isDeadlock` sits beside `isDuplicateKey`. No repo changes: their `.catch(failed)` sees a
+  deadlock only once the retries are spent.
