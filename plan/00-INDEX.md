@@ -47,9 +47,9 @@ The table of contents. **Status only — never content.** Every detail lives in 
 | 39  | Real phones, WhatsApp's browser, and screen readers       | not started | [39-real-phones.md](39-real-phones.md)                     |
 | 40  | Guests know what is kept, and a host can delete the room  | not started | [40-privacy.md](40-privacy.md)                             |
 | 41  | No published advisory reaches the live site               | done        | [41-advisories.md](41-advisories.md)                       |
-| 42  | A deadlock is tried again, not answered 502               | in progress | [42-deadlock-retry.md](42-deadlock-retry.md)               |
+| 42  | A deadlock is tried again, not answered 502               | done        | [42-deadlock-retry.md](42-deadlock-retry.md)               |
 
-**Now:** 42 · **Next:** 37
+**Now:** — · **Next:** 37
 
 The step inside that phase, and how it is going, live in [`NOW.md`](NOW.md) — this line stays
 phase-level. `guard` fails if the two disagree.

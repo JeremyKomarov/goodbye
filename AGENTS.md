@@ -95,12 +95,12 @@ a playbook already does it.
 
 ## What is next, in order
 
-Phases 01–36 and 41 are done. New work starts as a phase (`/new-phase`), not ad hoc. 34–40 take the app
+Phases 01–36, 41 and 42 are done. New work starts as a phase (`/new-phase`), not ad hoc. 34–40 take the app
 to production grade.
 
-1. **42 — A deadlock is tried again, not answered 502.** `client.ts` runs a deadlock's victim again, twice at most.
-2. **37 — The data survives a bad day.** A backup restored and run, and a runbook.
-3. **38 — One process holds a full room, and a script can't fill it.** Measured caps on streams, the pool and request bodies.
+1. **37 — The data survives a bad day.** A backup restored and run, and a runbook.
+2. **38 — One process holds a full room, and a script can't fill it.** Measured caps on streams, the pool and request bodies.
+3. **39 — Real phones, WhatsApp's browser, and screen readers.** The room inside WhatsApp on an iPhone and an Android phone, and an accessibility check in CI.
 
 _(Keep this to three. A list of fourteen is a wish list, not an order.)_
 

@@ -3,7 +3,7 @@
 **Goal:** a write that InnoDB picks as a deadlock's victim (errno 1213) is run again by the client
 and lands, where today the visitor gets `upstream_failed` (502) for a collision they didn't cause.
 **Depends on:** 30
-**Status:** in progress
+**Status:** done
 
 ## Steps
 
@@ -15,7 +15,7 @@ thing, or `npm run guard` fails: `in progress` means exactly one `[~]`, and a `[
 
 - [x] ~~42.1 — read the four `transaction()` callers: nothing outside the database happens inside `work`, so running it again is safe (S)~~
 - [x] ~~42.2 — `client.ts`: a statement on the pool picked as a deadlock's victim runs again, up to twice after a short random wait; a `transaction()` runs again whole, never one statement inside it; each retry logged (M)~~
-- [~] 42.3 — `client.db.test.ts`: two transactions made to deadlock both commit, a pool statement made the victim lands, and a third deadlock in a row still throws (M)
+- [x] ~~42.3 — `client.db.test.ts`: two transactions made to deadlock both commit, a pool statement made the victim lands, and a third deadlock in a row still throws (M)~~
 
 ## Done when
 
@@ -46,3 +46,11 @@ happening still reaches the repo's `upstream_failed`.
   `transaction` or the statement's first 48 characters — placeholders, never a value.
   `isDeadlock` sits beside `isDuplicateKey`. No repo changes: their `.catch(failed)` sees a
   deadlock only once the retries are spent.
+- 42.3: three tests on `rate_limits` rows of their own. Two transactions each hold one row and ask
+  for the other's: three runs of `work` between them, each row bumped exactly twice, and
+  `db deadlock, retry 1 transaction` logged. A transaction that has first changed 20 rows holds
+  one row and asks for a second, which a pool `UPDATE … IN (?, ?)` holds while waiting on the
+  first: InnoDB rolls back the lighter, the statement, which runs again and lands. A `work` that
+  throws errno 1213 every time runs three times and then throws it; a duplicate key, once.
+  On the `client.ts` before 42.2, the first two fail with "Deadlock found when trying to get lock"
+  — the error CI saw. 15 runs in a row green locally on MariaDB; `test:db` 84/84.
